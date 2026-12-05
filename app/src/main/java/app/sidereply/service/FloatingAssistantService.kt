@@ -14,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Outline
@@ -46,6 +47,7 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -67,6 +69,7 @@ import app.sidereply.ui.sheet.ReplySheetUiState
 import app.sidereply.ui.sheet.SheetAiRound
 import app.sidereply.ui.sheet.SheetPhase
 import app.sidereply.ui.theme.SideReplyTheme
+import app.sidereply.ui.theme.resolveSideReplyColorScheme
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -260,11 +263,19 @@ class FloatingAssistantService : Service() {
                 R.id.notification_toggle,
                 getString(if (enabled) R.string.notification_overlay_off else R.string.notification_overlay_on),
             )
-            setInt(
-                R.id.notification_toggle,
-                "setBackgroundResource",
-                if (enabled) R.drawable.notification_toggle_off else R.drawable.notification_toggle_on,
-            )
+            val scheme = resolveSideReplyColorScheme(this@FloatingAssistantService, prefs.themeMode, prefs.dynamicColor)
+            val buttonFill = if (enabled) scheme.primary else scheme.surfaceContainerHighest
+            val buttonText = if (enabled) scheme.onPrimary else scheme.onSurface
+            setTextColor(R.id.notification_toggle, buttonText.toArgb())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                setColorStateList(
+                    R.id.notification_toggle,
+                    "setBackgroundTintList",
+                    ColorStateList.valueOf(buttonFill.toArgb()),
+                )
+            } else {
+                setInt(R.id.notification_toggle, "setBackgroundColor", buttonFill.toArgb())
+            }
             setOnClickPendingIntent(R.id.notification_status, contentIntent)
             setOnClickPendingIntent(R.id.notification_toggle, toggleIntent)
         }
