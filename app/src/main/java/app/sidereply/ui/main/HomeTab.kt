@@ -1,8 +1,6 @@
 package app.sidereply.ui.main
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -36,7 +33,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -124,150 +119,57 @@ private fun ServiceHeroCard(
     onToggleService: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.tertiaryContainer
-            state.serviceRunning -> colors.primaryContainer
-            else -> colors.surfaceContainerHigh
-        },
-        animationSpec = tween(260),
-        label = "heroContainer",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.onTertiaryContainer
-            state.serviceRunning -> colors.onPrimaryContainer
-            else -> colors.onSurface
-        },
-        animationSpec = tween(260),
-        label = "heroContent",
-    )
-    val title = when {
-        state.rootStarting -> stringResource(R.string.root_starting)
-        state.serviceRunning -> stringResource(R.string.service_on_title)
-        else -> stringResource(R.string.service_off_title)
-    }
-    val subtitle = when {
-        state.rootStarting -> stringResource(R.string.root_waiting_for_grant)
-        state.serviceRunning -> stringResource(R.string.service_state_running)
-        !state.overlayGranted -> stringResource(R.string.service_permission_overlay)
-        else -> stringResource(R.string.service_state_ready)
-    }
-    val description = if (state.serviceRunning) {
-        stringResource(R.string.service_on_desc)
-    } else {
-        stringResource(R.string.service_off_desc)
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
+    if (state.serviceRunning) {
+        FilledTonalButton(
+            onClick = onToggleService,
+            enabled = !state.rootStarting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = CircleShape,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = contentColor,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = contentColor.copy(alpha = 0.78f),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor.copy(alpha = 0.86f),
+            Icon(
+                imageVector = SideReplyIcons.StopCircle,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
             )
-
-            AnimatedVisibility(visible = state.rootStarting) {
-                Column {
-                    Spacer(Modifier.height(14.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = colors.tertiary,
-                        trackColor = colors.onTertiaryContainer.copy(alpha = 0.14f),
-                        strokeCap = StrokeCap.Round,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            if (state.serviceRunning) {
-                FilledTonalButton(
-                    onClick = onToggleService,
-                    enabled = !state.rootStarting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.surfaceContainerLowest.copy(alpha = 0.92f),
-                        contentColor = colors.onSurface,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = SideReplyIcons.StopCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.overlay_stop),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.overlay_stop),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    } else {
+        Button(
+            onClick = onToggleService,
+            enabled = !state.rootStarting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = CircleShape,
+        ) {
+            if (state.rootStarting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.2.dp,
+                    color = colors.onPrimary,
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.root_starting),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             } else {
-                Button(
-                    onClick = onToggleService,
-                    enabled = !state.rootStarting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = CircleShape,
-                ) {
-                    if (state.rootStarting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.2.dp,
-                            color = colors.onSurface.copy(alpha = 0.5f),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.root_starting),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = SideReplyIcons.Power,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.overlay_start),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = SideReplyIcons.Power,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.overlay_start),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
     }
