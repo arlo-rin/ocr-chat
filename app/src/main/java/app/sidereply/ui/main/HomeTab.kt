@@ -142,25 +142,6 @@ private fun ServiceHeroCard(
         animationSpec = tween(260),
         label = "heroContent",
     )
-    val badgeBg by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.tertiary
-            state.serviceRunning -> colors.primary
-            else -> colors.surfaceContainerLowest
-        },
-        animationSpec = tween(260),
-        label = "heroBadgeBg",
-    )
-    val badgeFg by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.onTertiary
-            state.serviceRunning -> colors.onPrimary
-            else -> colors.primary
-        },
-        animationSpec = tween(260),
-        label = "heroBadgeFg",
-    )
-
     val title = when {
         state.rootStarting -> stringResource(R.string.root_starting)
         state.serviceRunning -> stringResource(R.string.service_on_title)
@@ -189,23 +170,7 @@ private fun ServiceHeroCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(52.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = badgeBg,
-                    contentColor = badgeFg,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (state.serviceRunning) SideReplyIcons.Sparkle else SideReplyIcons.Power,
-                            contentDescription = null,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-                }
-
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
