@@ -36,6 +36,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
@@ -126,6 +127,7 @@ class FloatingAssistantService : Service() {
     private var touchStartRawX = 0f
     private var touchStartRawY = 0f
     private var bubbleDragged = false
+    private var bubbleHiding = false
     private var bubbleParams: WindowManager.LayoutParams? = null
 
     private val touchSlop by lazy {
@@ -166,7 +168,7 @@ class FloatingAssistantService : Service() {
             ACTION_UI_VISIBLE -> {
                 settingsUiVisible = true
                 closeSheet(restoreBubble = false)
-                hideBubble()
+                hideBubble(animated = false)
                 removeEdgeCatchers()
             }
             ACTION_UI_HIDDEN -> {
@@ -189,7 +191,7 @@ class FloatingAssistantService : Service() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         closeSheet(restoreBubble = false)
-        hideBubble()
+        hideBubble(animated = false)
     }
 
     override fun onDestroy() {
@@ -197,7 +199,7 @@ class FloatingAssistantService : Service() {
         serviceReady = false
         currentSession++
         closeSheet(restoreBubble = false)
-        hideBubble()
+        hideBubble(animated = false)
         removeEdgeCatchers()
         screenReceiver?.let { runCatching { unregisterReceiver(it) } }
         screenReceiver = null
@@ -214,7 +216,7 @@ class FloatingAssistantService : Service() {
             dynamicColor = prefs.dynamicColor,
         )
         if (bubbleView != null && !assistantBusy) {
-            hideBubble()
+            hideBubble(animated = false)
             showBubbleIfAllowed()
         }
     }
@@ -291,7 +293,7 @@ class FloatingAssistantService : Service() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action != Intent.ACTION_SCREEN_OFF) return
                 closeSheet(restoreBubble = false)
-                hideBubble()
+                hideBubble(animated = false)
             }
         }
         registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
@@ -416,6 +418,7 @@ class FloatingAssistantService : Service() {
         try {
             windowManager.addView(view, params)
             Log.i(TAG, "Floating bubble shown")
+            playBubbleAppear()
             scheduleBubbleAutoHide()
         } catch (e: Exception) {
             Log.w(TAG, "Unable to add floating bubble", e)
@@ -475,6 +478,20 @@ class FloatingAssistantService : Service() {
         return LayerDrawable(arrayOf(rim, fill)).apply {
             setLayerInset(1, 1, 1, 1, 1)
         }
+    }
+
+    private fun playBubbleAppear() {
+        val orb = bubbleOrbView ?: return
+        orb.scaleX = 0.72f
+        orb.scaleY = 0.72f
+        orb.alpha = 0f
+        orb.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .alpha(1f)
+            .setDuration(220L)
+            .setInterpolator(OvershootInterpolator(1.35f))
+            .start()
     }
 
     private fun animateBubbleScale(target: Float) {
@@ -624,12 +641,36 @@ class FloatingAssistantService : Service() {
         hideBubble()
     }
 
-    private fun hideBubble() {
+    private fun hideBubble(animated: Boolean = true) {
         cancelBubbleAutoHide()
         val view = bubbleView ?: return
+        val orb = bubbleOrbView
+        if (bubbleHiding) return
+        if (!animated || orb == null || !view.isAttachedToWindow) {
+            removeBubbleNow()
+            return
+        }
+        bubbleHiding = true
+        orb.animate()
+            .scaleX(0.72f)
+            .scaleY(0.72f)
+            .alpha(0f)
+            .setDuration(160L)
+            .setInterpolator(AccelerateInterpolator())
+            .withEndAction {
+                if (bubbleView === view) removeBubbleNow()
+            }
+            .start()
+    }
+
+    private fun removeBubbleNow() {
+        val view = bubbleView
+        bubbleHiding = false
         bubbleView = null
+        bubbleOrbView?.animate()?.cancel()
         bubbleOrbView = null
         bubbleParams = null
+        if (view == null) return
         try {
             windowManager.removeViewImmediate(view)
         } catch (e: Exception) {
@@ -675,7 +716,7 @@ class FloatingAssistantService : Service() {
         lastRequestedStyle = ""
         aiRounds.clear()
         pendingRound = null
-        hideBubble()
+        hideBubble(animated = false)
 
         // Let the window manager finish removing the bubble before grabbing pixels.
         mainHandler.postDelayed({ captureScreen(session) }, CAPTURE_DELAY_MS)
