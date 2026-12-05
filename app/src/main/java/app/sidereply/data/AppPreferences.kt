@@ -12,9 +12,28 @@ class AppPreferences(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Always the DeepSeek Chat Completions endpoint. Other providers are not configurable. */
     var endpoint: String
-        get() = prefs.getString(KEY_ENDPOINT, DEFAULT_ENDPOINT).orEmpty().trim()
-        set(value) = prefs.edit().putString(KEY_ENDPOINT, value.trim()).apply()
+        get() = DEFAULT_ENDPOINT
+        set(@Suppress("UNUSED_PARAMETER") value) {
+            prefs.edit().putString(KEY_ENDPOINT, DEFAULT_ENDPOINT).apply()
+        }
+
+    /**
+     * Drops a previously saved provider. If that endpoint was not DeepSeek, the model
+     * name belonged to it as well and is reset to [DEFAULT_MODEL].
+     */
+    fun migrateToDeepSeek() {
+        val stored = prefs.getString(KEY_ENDPOINT, null).orEmpty().trim()
+        val host = runCatching { java.net.URI(stored).host }.getOrNull().orEmpty()
+        val alreadyDeepSeek = stored.isEmpty() || host.equals("api.deepseek.com", ignoreCase = true)
+        if (stored != DEFAULT_ENDPOINT) {
+            prefs.edit().putString(KEY_ENDPOINT, DEFAULT_ENDPOINT).apply()
+        }
+        if (!alreadyDeepSeek || model.isBlank()) {
+            model = DEFAULT_MODEL
+        }
+    }
 
     var model: String
         get() = prefs.getString(KEY_MODEL, DEFAULT_MODEL).orEmpty().trim()

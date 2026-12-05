@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">侧答</string>
-    <string name="openai_compatible">OpenAI 兼容</string>
+    <string name="deepseek_provider">DeepSeek</string>
 
     <!-- Navigation -->
     <string name="nav_home">概览</string>
@@ -82,20 +82,16 @@
     <string name="root_error_title">Root 配置失败</string>
 
     <!-- Model Tab -->
-    <string name="model_presets_title">快速填入识图服务预设</string>
-    <string name="preset_applied">已填入 %1$s 预设，请补充 API Key 后保存</string>
-    <string name="ai_section_desc_m3">兼容任意 OpenAI Chat Completions 识图接口。可填 Base URL，保存时会自动补全完整路径。</string>
-    <string name="label_endpoint">接口地址 / Base URL</string>
-    <string name="hint_endpoint_m3">https://api.openai.com/v1/chat/completions</string>
-    <string name="endpoint_supporting_hint">仅允许 HTTPS（10.0.2.2 / localhost / 127.0.0.1 除外）</string>
+    <string name="ai_section_desc_m3">侧答只连接 DeepSeek 官方接口。填写 API Key 后保存，即可用默认模型识图生成回复。</string>
+    <string name="label_endpoint">DeepSeek 接口</string>
     <string name="label_model">识图模型名称</string>
-    <string name="hint_model_m3">如 gpt-4o-mini / qwen-vl-plus</string>
-    <string name="model_supporting_hint">必须选择支持 image_url 图片输入的视觉模型</string>
+    <string name="hint_model_m3">deepseek-flash</string>
+    <string name="model_supporting_hint">默认 deepseek-flash，也可改成其他 DeepSeek 模型名</string>
     <string name="label_api_key">API Key</string>
     <string name="hint_api_key">sk-…（仅加密保存在本机）</string>
     <string name="api_key_saved_placeholder">已加密保存 · 点右侧眼睛查看，或输入新密钥</string>
     <string name="api_key_saved_hint">已通过 Android Keystore AES-GCM 加密保存（尾号 %1$s）</string>
-    <string name="api_key_empty_hint">建议填写；自建无鉴权本地服务可以留空</string>
+    <string name="api_key_empty_hint">填写 DeepSeek API Key，仅加密保存在本机</string>
     <string name="key_saved_toast">API Key 已加密保存</string>
     <string name="key_nothing_to_show">还没有保存的 API Key</string>
     <string name="show_key">显示</string>
@@ -109,8 +105,6 @@
     <string name="test_success_empty">连接成功，服务已返回有效响应。</string>
     <string name="saved">配置已保存</string>
     <string name="saved_without_key">配置已保存。补充 API Key 后即可开始生成回复。</string>
-    <string name="endpoint_required">请填写接口地址</string>
-    <string name="endpoint_invalid">接口地址需要以 https:// 开头（本地调试地址除外）</string>
     <string name="model_required">请填写模型名称</string>
     <string name="key_cleared">已清除保存的 API Key</string>
     <string name="clear_key_title">清除 API Key？</string>
@@ -120,7 +114,7 @@
     <string name="key_save_failed">API Key 保存失败，请重试</string>
     <string name="settings_open_failed">无法打开侧答设置页</string>
     <string name="vision_tip_title">关于识图能力提示</string>
-    <string name="vision_tip_body">「测试连接」只发送简短纯文本验证地址与密钥；实际在微信中点小球时会上传压缩后的 JPEG 截图，请确保所选模型支持视觉输入。</string>
+    <string name="vision_tip_body">「测试连接」只发送简短纯文本验证密钥。在微信里点小球时会把压缩后的 JPEG 截图发给 DeepSeek，请确保模型支持视觉输入。</string>
 
     <!-- Settings Tab -->
     <string name="settings_section_scope">悬浮球显示范围</string>
@@ -190,7 +184,7 @@
     <string name="ai_error_server">AI 服务暂时不可用，请稍后再试</string>
     <string name="ai_error_empty">AI 没有返回可用的回复，请重试</string>
     <string name="ai_error_generic">请求失败，请稍后再试</string>
-    <string name="ai_error_invalid_request">请求被 AI 服务拒绝：请确认这是支持图片输入的模型（OpenAI 兼容的 image_url 格式），并检查接口地址和模型名称</string>
+    <string name="ai_error_invalid_request">请求被 DeepSeek 拒绝：请确认模型支持图片输入，并检查 API Key 与模型名称</string>
     <string name="ai_error_detail">服务提示：%1$s</string>
     <string name="ai_error_network">无法连接 AI 服务，请检查网络和接口地址</string>
     <string name="ai_error_cleartext">为保护隐私，只支持 HTTPS 接口（本地调试地址除外）</string>

@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,8 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,18 +39,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.sidereply.R
-import app.sidereply.ai.ProviderPresets
-import app.sidereply.ai.VisionProviderPreset
+import app.sidereply.data.AppPreferences
 import app.sidereply.ui.icons.SideReplyIcons
 
 @Composable
 fun ModelTab(
     state: MainUiState,
     contentPadding: PaddingValues,
-    onEndpointChange: (String) -> Unit,
     onModelChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
-    onApplyPreset: (VisionProviderPreset) -> Unit,
     onToggleKeyVisibility: () -> Unit,
     onRequestClearKey: () -> Unit,
     onSave: () -> Unit,
@@ -62,7 +55,6 @@ fun ModelTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
-    val matchedPresetId = ProviderPresets.matchingId(state.endpoint)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -74,43 +66,6 @@ fun ModelTab(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Vision Provider Quick Presets
-        item(key = "presets") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.model_presets_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.primary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(ProviderPresets.ALL, key = { it.id }) { preset ->
-                        val selected = preset.id == matchedPresetId
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onApplyPreset(preset) },
-                            label = { Text(preset.label) },
-                            leadingIcon = if (selected) {
-                                {
-                                    Icon(
-                                        imageVector = SideReplyIcons.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        // Main Configuration Card
         item(key = "form_card") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -127,46 +82,18 @@ fun ModelTab(
                         color = colors.onSurfaceVariant,
                     )
 
-                    OutlinedTextField(
-                        value = state.endpoint,
-                        onValueChange = onEndpointChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.label_endpoint)) },
-                        placeholder = { Text(stringResource(R.string.hint_endpoint_m3)) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = SideReplyIcons.Link,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        trailingIcon = if (state.endpoint.isNotEmpty()) {
-                            {
-                                IconButton(onClick = { onEndpointChange("") }) {
-                                    Icon(
-                                        imageVector = SideReplyIcons.Close,
-                                        contentDescription = stringResource(R.string.clear),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                        isError = state.endpointError != null,
-                        supportingText = {
-                            Text(
-                                text = state.endpointError
-                                    ?: stringResource(R.string.endpoint_supporting_hint),
-                            )
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Next,
-                        ),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.label_endpoint),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.primary,
+                        )
+                        Text(
+                            text = AppPreferences.DEFAULT_ENDPOINT,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurface,
+                        )
+                    }
 
                     OutlinedTextField(
                         value = state.model,

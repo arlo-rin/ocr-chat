@@ -23,8 +23,6 @@ import androidx.lifecycle.lifecycleScope
 import app.sidereply.ai.AiClient
 import app.sidereply.ai.AiConfig
 import app.sidereply.ai.AiErrorMessages
-import app.sidereply.ai.EndpointNormalizer
-import app.sidereply.ai.VisionProviderPreset
 import app.sidereply.data.AppPreferences
 import app.sidereply.root.RootManager
 import app.sidereply.service.FloatingAssistantService
@@ -94,16 +92,12 @@ class MainActivity : ComponentActivity() {
                         clipboard.setPrimaryClip(ClipData.newPlainText("侧答示例回复", text))
                         showSnackbar(getString(R.string.home_preview_copied))
                     },
-                    onEndpointChange = { value ->
-                        uiState = uiState.copy(endpoint = value, endpointError = null)
-                    },
                     onModelChange = { value ->
                         uiState = uiState.copy(model = value, modelError = null)
                     },
                     onApiKeyChange = { value ->
                         uiState = uiState.copy(apiKeyInput = value)
                     },
-                    onApplyPreset = { preset -> applyPreset(preset) },
                     onToggleKeyVisibility = { toggleKeyVisibility() },
                     onRequestClearKey = {
                         uiState = uiState.copy(showClearKeyDialog = true)
@@ -177,6 +171,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadInitialState() {
+        prefs.migrateToDeepSeek()
         val storedKey = readSavedKey()
         val hasKey = storedKey.isNotBlank()
         uiState = MainUiState(
@@ -329,17 +324,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun applyPreset(preset: VisionProviderPreset) {
-        uiState = uiState.copy(
-            endpoint = preset.endpoint,
-            model = preset.model,
-            endpointError = null,
-            modelError = null,
-            inlineMessage = getString(R.string.preset_applied, preset.label),
-            inlineMessageIsError = false,
-        )
-    }
-
     private fun toggleKeyVisibility() {
         if (uiState.keyVisible) {
             uiState = uiState.copy(keyVisible = false)
@@ -396,7 +380,7 @@ class MainActivity : ComponentActivity() {
 
         val storedKey = readSavedKey()
         val hasKey = storedKey.isNotBlank()
-        val message = if (hasKey || EndpointNormalizer.isLocal(form.first)) {
+        val message = if (hasKey) {
             getString(R.string.saved)
         } else {
             getString(R.string.saved_without_key)
@@ -463,32 +447,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun validateForm(): Pair<String, String>? {
-        val rawEndpoint = uiState.endpoint.trim()
+        val endpoint = AppPreferences.DEFAULT_ENDPOINT
         val model = uiState.model.trim()
-
-        if (rawEndpoint.isEmpty()) {
-            val msg = getString(R.string.endpoint_required)
-            uiState = uiState.copy(endpointError = msg, inlineMessage = msg, inlineMessageIsError = true)
-            return null
-        }
-
-        val endpoint = try {
-            EndpointNormalizer.normalize(rawEndpoint)
-        } catch (e: EndpointNormalizer.InvalidEndpointException) {
-            val message = when (e.error) {
-                EndpointNormalizer.Error.CLEARTEXT_NOT_ALLOWED ->
-                    getString(R.string.ai_error_cleartext)
-                else -> getString(R.string.endpoint_invalid)
-            }
-            uiState = uiState.copy(endpointError = message, inlineMessage = message, inlineMessageIsError = true)
-            return null
-        }
 
         if (model.isEmpty()) {
             val msg = getString(R.string.model_required)
             uiState = uiState.copy(
                 endpoint = endpoint,
-                endpointError = null,
                 modelError = msg,
                 inlineMessage = msg,
                 inlineMessageIsError = true,
