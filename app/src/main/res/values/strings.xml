@@ -67,10 +67,10 @@
     <string name="notification_channel_name">侧答悬浮球</string>
     <string name="notification_channel_desc">侧答在后台待命，点按通知进入设置</string>
     <string name="notification_title">侧答正在后台运行</string>
-    <string name="notification_text">悬浮窗已开启。右上角划一下唤出，点此通知进入设置</string>
-    <string name="notification_text_off">悬浮窗已关闭。点下方按钮即可重新开启</string>
-    <string name="notification_overlay_on">开启悬浮窗</string>
-    <string name="notification_overlay_off">关闭悬浮窗</string>
+    <string name="notification_text">悬浮窗已开启</string>
+    <string name="notification_text_off">悬浮窗未开启</string>
+    <string name="notification_overlay_on">开启</string>
+    <string name="notification_overlay_off">关闭</string>
     <string name="toast_open_from_notification">侧答已在后台运行。请从通知栏进入设置。</string>
     <string name="toast_overlay_started">Root 悬浮球已启动</string>
     <string name="toast_overlay_stopped">悬浮球已停止</string>

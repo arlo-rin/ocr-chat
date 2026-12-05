@@ -40,6 +40,7 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -250,25 +251,27 @@ class FloatingAssistantService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val enabled = prefs.overlayEnabled
+        val status = getString(if (enabled) R.string.notification_text else R.string.notification_text_off)
+        val content = RemoteViews(packageName, R.layout.notification_overlay).apply {
+            setTextViewText(R.id.notification_status, status)
+            setTextViewText(
+                R.id.notification_toggle,
+                getString(if (enabled) R.string.notification_overlay_off else R.string.notification_overlay_on),
+            )
+            setOnClickPendingIntent(R.id.notification_status, contentIntent)
+            setOnClickPendingIntent(R.id.notification_toggle, toggleIntent)
+        }
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.notification_title))
-            .setContentText(
-                getString(if (enabled) R.string.notification_text else R.string.notification_text_off),
-            )
+            .setContentTitle(status)
+            .setContentText(status)
             .setContentIntent(contentIntent)
+            .setCustomContentView(content)
+            .setCustomBigContentView(content)
+            .setStyle(Notification.DecoratedCustomViewStyle())
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .addAction(
-                Notification.Action.Builder(
-                    null,
-                    getString(
-                        if (enabled) R.string.notification_overlay_off else R.string.notification_overlay_on,
-                    ),
-                    toggleIntent,
-                ).build(),
-            )
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
