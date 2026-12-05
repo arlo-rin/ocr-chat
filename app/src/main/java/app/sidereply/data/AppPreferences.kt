@@ -81,6 +81,13 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         set(value) = prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, value).apply()
 
+    /** When false, the edge gesture and bubble stay off while the service keeps running. */
+    var overlayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_OVERLAY_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_OVERLAY_ENABLED, value).commit()
+        }
+
     fun apiKey(): String {
         val encrypted = prefs.getString(KEY_API_KEY_CIPHER, null) ?: return ""
         if (encrypted.startsWith(LEGACY_PREFIX)) {
@@ -129,5 +136,6 @@ class AppPreferences(context: Context) {
         private const val KEY_BUBBLE_Y = "bubble_y"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        private const val KEY_OVERLAY_ENABLED = "overlay_enabled"
     }
 }

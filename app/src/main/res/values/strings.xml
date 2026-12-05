@@ -19,7 +19,7 @@
     <string name="service_off_title">Root 悬浮球未启动</string>
     <string name="service_off_desc">侧答会一直在后台运行，平时不显示悬浮球，也不查询前台应用。首次启动会通过 Root 开启悬浮窗权限。</string>
     <string name="service_on_title">侧答在后台运行</string>
-    <string name="service_on_desc">平时悬浮球是隐藏的。只在竖屏右上角让出一小块返回手势：在那里向内划或上下划即可唤出。横屏时无法唤出。弹出后 3 秒内没点就会自动隐藏。设置页只能从通知栏进入。</string>
+    <string name="service_on_desc">平时悬浮球是隐藏的。只在右上角让出一小块返回手势：在那里向内划或上下划即可唤出。弹出后 3 秒内没点就会自动隐藏。通知栏里可以直接开关悬浮窗。</string>
     <string name="scope_chip_wechat">仅在微信显示</string>
     <string name="scope_chip_all_apps">所有应用可用</string>
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
@@ -67,7 +67,10 @@
     <string name="notification_channel_name">侧答悬浮球</string>
     <string name="notification_channel_desc">侧答在后台待命，点按通知进入设置</string>
     <string name="notification_title">侧答正在后台运行</string>
-    <string name="notification_text">从屏幕右上角划一下唤出悬浮球，点此通知进入设置</string>
+    <string name="notification_text">悬浮窗已开启。右上角划一下唤出，点此通知进入设置</string>
+    <string name="notification_text_off">悬浮窗已关闭。点下方按钮即可重新开启</string>
+    <string name="notification_overlay_on">开启悬浮窗</string>
+    <string name="notification_overlay_off">关闭悬浮窗</string>
     <string name="toast_open_from_notification">侧答已在后台运行。请从通知栏进入设置。</string>
     <string name="toast_overlay_started">Root 悬浮球已启动</string>
     <string name="toast_overlay_stopped">悬浮球已停止</string>

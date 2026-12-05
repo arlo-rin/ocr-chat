@@ -156,7 +156,7 @@ class FloatingAssistantService : Service() {
 
         serviceReady = true
         registerScreenReceiver()
-        showEdgeCatchers()
+        if (prefs.overlayEnabled) showEdgeCatchers()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -174,7 +174,14 @@ class FloatingAssistantService : Service() {
             }
             ACTION_UI_HIDDEN -> {
                 settingsUiVisible = false
-                if (serviceReady) showEdgeCatchers()
+                if (serviceReady && prefs.overlayEnabled) showEdgeCatchers()
+            }
+            ACTION_TOGGLE_OVERLAY -> {
+                if (::prefs.isInitialized) {
+                    prefs.overlayEnabled = !prefs.overlayEnabled
+                    applyOverlayEnabled()
+                    startInForeground()
+                }
             }
         }
         return if (serviceReady) START_STICKY else START_NOT_STICKY
@@ -186,10 +193,6 @@ class FloatingAssistantService : Service() {
         super.onConfigurationChanged(newConfig)
         closeSheet(restoreBubble = false)
         hideBubble()
-        removeEdgeCatchers()
-        mainHandler.post {
-            if (serviceReady) showEdgeCatchers()
-        }
     }
 
     override fun onDestroy() {
@@ -244,14 +247,32 @@ class FloatingAssistantService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val toggleIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, FloatingAssistantService::class.java).setAction(ACTION_TOGGLE_OVERLAY),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val enabled = prefs.overlayEnabled
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(R.string.notification_text))
+            .setContentText(
+                getString(if (enabled) R.string.notification_text else R.string.notification_text_off),
+            )
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    getString(
+                        if (enabled) R.string.notification_overlay_off else R.string.notification_overlay_on,
+                    ),
+                    toggleIntent,
+                ).build(),
+            )
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -278,8 +299,18 @@ class FloatingAssistantService : Service() {
         screenReceiver = receiver
     }
 
+    private fun applyOverlayEnabled() {
+        if (!prefs.overlayEnabled) {
+            closeSheet(restoreBubble = false)
+            hideBubble()
+            removeEdgeCatchers()
+        } else if (serviceReady && !settingsUiVisible) {
+            showEdgeCatchers()
+        }
+    }
+
     private fun showEdgeCatchers() {
-        if (settingsUiVisible || edgeViews.isNotEmpty() || isLandscape()) return
+        if (!prefs.overlayEnabled || settingsUiVisible || edgeViews.isNotEmpty()) return
         if (!RootManager.canDrawOverlays(this)) return
         val bounds = currentScreenBounds()
         val insets = currentSystemBarInsets()
@@ -359,18 +390,8 @@ class FloatingAssistantService : Service() {
         }
     }
 
-    private fun isLandscape(): Boolean {
-        if (resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) {
-            return true
-        }
-        val bounds = currentScreenBounds()
-        return bounds.width() > bounds.height()
-    }
-
     private fun revealBubble(rawY: Float, fromLeft: Boolean) {
-        if (isLandscape() || settingsUiVisible || assistantBusy || sheetView != null) return
+        if (!prefs.overlayEnabled || settingsUiVisible || assistantBusy || sheetView != null) return
         if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
         lastRevealY = rawY.toInt()
         lastRevealFromLeft = fromLeft
@@ -385,7 +406,7 @@ class FloatingAssistantService : Service() {
     private fun showBubbleIfAllowed() {
         if (!::prefs.isInitialized) return
         if (!RootManager.canDrawOverlays(this)) return
-        if (isLandscape() || settingsUiVisible || assistantBusy || sheetView != null || bubbleView != null) return
+        if (!prefs.overlayEnabled || settingsUiVisible || assistantBusy || sheetView != null || bubbleView != null) return
         if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
 
         val view = buildBubbleView()
@@ -1094,6 +1115,7 @@ class FloatingAssistantService : Service() {
         const val ACTION_REFRESH_THEME = "app.sidereply.action.REFRESH_THEME"
         const val ACTION_UI_VISIBLE = "app.sidereply.action.UI_VISIBLE"
         const val ACTION_UI_HIDDEN = "app.sidereply.action.UI_HIDDEN"
+        const val ACTION_TOGGLE_OVERLAY = "app.sidereply.action.TOGGLE_OVERLAY"
 
         @Volatile
         var isRunning: Boolean = false
