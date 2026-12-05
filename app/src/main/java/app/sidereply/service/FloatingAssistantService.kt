@@ -14,14 +14,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -46,7 +44,6 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -68,7 +65,6 @@ import app.sidereply.ui.sheet.ReplySheetUiState
 import app.sidereply.ui.sheet.SheetAiRound
 import app.sidereply.ui.sheet.SheetPhase
 import app.sidereply.ui.theme.SideReplyTheme
-import app.sidereply.ui.theme.resolveSideReplyColorScheme
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -428,10 +424,10 @@ class FloatingAssistantService : Service() {
     }
 
     private fun buildBubbleView(): View {
-        val scheme = resolveSideReplyColorScheme(this, prefs.themeMode, prefs.dynamicColor)
         val container = BubbleView(this).apply {
             isClickable = true
             isFocusable = true
+            clipChildren = false
             contentDescription = getString(R.string.bubble_content_description)
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -440,12 +436,9 @@ class FloatingAssistantService : Service() {
         }
 
         val orb = FrameLayout(this).apply {
-            background = createBubbleDrawable(
-                ringColor = scheme.surface.copy(alpha = 0.92f).toArgb(),
-                fillColor = scheme.primary.toArgb(),
-            )
+            background = createAssistiveTouchDrawable()
             isClickable = false
-            elevation = dp(6).toFloat()
+            elevation = dp(8).toFloat()
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     outline.setOval(0, 0, view.width, view.height)
@@ -455,9 +448,8 @@ class FloatingAssistantService : Service() {
         }
 
         val glyph = ImageView(this).apply {
-            setImageResource(R.drawable.ic_bubble_sparkle)
-            imageTintList = ColorStateList.valueOf(scheme.onPrimary.toArgb())
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setImageResource(R.drawable.ic_assistive_ring)
+            scaleType = ImageView.ScaleType.FIT_CENTER
             isClickable = false
         }
         orb.addView(
@@ -481,19 +473,11 @@ class FloatingAssistantService : Service() {
         return container
     }
 
-    private fun createBubbleDrawable(ringColor: Int, fillColor: Int): LayerDrawable {
-        val outerRing = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(ringColor)
-        }
-        val innerFill = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(fillColor)
-        }
-        return LayerDrawable(arrayOf(outerRing, innerFill)).apply {
-            val inset = dp(BUBBLE_RING_DP)
-            setLayerInset(1, inset, inset, inset, inset)
-        }
+    /** Frosted white disc with a gray ring, matching the iOS AssistiveTouch button. */
+    private fun createAssistiveTouchDrawable(): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(0xE6FFFFFF.toInt())
+        setStroke(dp(1), 0x668E8E93)
     }
 
     private fun animateBubbleScale(target: Float) {
@@ -1132,9 +1116,8 @@ class FloatingAssistantService : Service() {
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L
-        private const val BUBBLE_WINDOW_DP = 48
-        private const val BUBBLE_VISIBLE_DP = 34
-        private const val BUBBLE_GLYPH_DP = 17
-        private const val BUBBLE_RING_DP = 2
+        private const val BUBBLE_WINDOW_DP = 72
+        private const val BUBBLE_VISIBLE_DP = 56
+        private const val BUBBLE_GLYPH_DP = 28
     }
 }
