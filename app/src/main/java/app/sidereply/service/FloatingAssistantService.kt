@@ -1128,7 +1128,7 @@ class FloatingAssistantService : Service() {
         private const val EDGE_WIDTH_MAX_DP = 48
         private const val CORNER_HEIGHT_DP = 96
         private const val EDGE_SWIPE_DP = 36
-        private const val BUBBLE_IDLE_HIDE_MS = 3_000L
+        private const val BUBBLE_IDLE_HIDE_MS = 2_000L
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L

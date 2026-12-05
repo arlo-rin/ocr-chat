@@ -19,7 +19,7 @@
     <string name="service_off_title">Root 悬浮球未启动</string>
     <string name="service_off_desc">侧答会一直在后台运行，平时不显示悬浮球，也不查询前台应用。首次启动会通过 Root 开启悬浮窗权限。</string>
     <string name="service_on_title">侧答在后台运行</string>
-    <string name="service_on_desc">平时悬浮球是隐藏的。只在右上角让出一小块返回手势：在那里向内划或上下划即可唤出。弹出后 3 秒内没点就会自动隐藏。通知栏里可以直接开关悬浮窗。</string>
+    <string name="service_on_desc">平时悬浮球是隐藏的。只在右上角让出一小块返回手势：在那里向内划或上下划即可唤出。弹出后 2 秒内没有操作就会自动隐藏。通知栏里可以直接开关悬浮窗。</string>
     <string name="scope_chip_wechat">仅在微信显示</string>
     <string name="scope_chip_all_apps">所有应用可用</string>
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
@@ -59,7 +59,7 @@
     <string name="guide_step_1_title">让侧答留在后台</string>
     <string name="guide_step_1_desc">它会一直运行，平时不查询、不显示。设置页从通知栏点进来。</string>
     <string name="guide_step_2_title">从右上角划一下</string>
-    <string name="guide_step_2_desc">只在屏幕右上角一小块让出返回手势。在那里向内划或沿边缘上下划，悬浮球才会弹出；3 秒内没点就会自动藏回去。点一下后先隐藏自身再截屏。</string>
+    <string name="guide_step_2_desc">只在屏幕右上角一小块让出返回手势。在那里向内划或沿边缘上下划，悬浮球才会弹出；2 秒内没有操作就会自动藏回去。点一下后先隐藏自身再截屏。</string>
     <string name="guide_step_3_title">选语气、点一下即复制</string>
     <string name="guide_step_3_desc">三条不同语气可直接复制粘贴，也可指定风格继续换一组。</string>
 
