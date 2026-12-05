@@ -483,15 +483,15 @@ class FloatingAssistantService : Service() {
 
     private fun playBubbleAppear() {
         val orb = bubbleOrbView ?: return
-        orb.scaleX = 0.72f
-        orb.scaleY = 0.72f
+        orb.scaleX = 0.4f
+        orb.scaleY = 0.4f
         orb.alpha = 0f
         orb.animate()
             .scaleX(1f)
             .scaleY(1f)
             .alpha(1f)
-            .setDuration(220L)
-            .setInterpolator(OvershootInterpolator(1.35f))
+            .setDuration(280L)
+            .setInterpolator(OvershootInterpolator(1.8f))
             .start()
     }
 
@@ -653,10 +653,10 @@ class FloatingAssistantService : Service() {
         }
         bubbleHiding = true
         orb.animate()
-            .scaleX(0.72f)
-            .scaleY(0.72f)
+            .scaleX(0.4f)
+            .scaleY(0.4f)
             .alpha(0f)
-            .setDuration(160L)
+            .setDuration(220L)
             .setInterpolator(AccelerateInterpolator())
             .withEndAction {
                 if (bubbleView === view) removeBubbleNow()
