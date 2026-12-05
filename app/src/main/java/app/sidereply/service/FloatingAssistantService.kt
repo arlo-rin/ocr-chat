@@ -20,6 +20,7 @@ import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -39,7 +40,6 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -447,20 +447,6 @@ class FloatingAssistantService : Service() {
             clipToOutline = true
         }
 
-        val glyph = ImageView(this).apply {
-            setImageResource(R.drawable.ic_assistive_ring)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            isClickable = false
-        }
-        orb.addView(
-            glyph,
-            FrameLayout.LayoutParams(
-                dp(BUBBLE_GLYPH_DP),
-                dp(BUBBLE_GLYPH_DP),
-                Gravity.CENTER,
-            ),
-        )
-
         bubbleOrbView = orb
         container.addView(
             orb,
@@ -473,11 +459,19 @@ class FloatingAssistantService : Service() {
         return container
     }
 
-    /** Frosted white disc with a gray ring, matching the iOS AssistiveTouch button. */
-    private fun createAssistiveTouchDrawable(): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
-        setColor(0xF2FFFFFF.toInt())
-        setStroke(dp(1), 0x14000000)
+    /** Solid white disc with a 1px light-gray rim. */
+    private fun createAssistiveTouchDrawable(): LayerDrawable {
+        val rim = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xFFD1D1D6.toInt())
+        }
+        val fill = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xFFFFFFFF.toInt())
+        }
+        return LayerDrawable(arrayOf(rim, fill)).apply {
+            setLayerInset(1, 1, 1, 1, 1)
+        }
     }
 
     private fun animateBubbleScale(target: Float) {
@@ -1118,6 +1112,5 @@ class FloatingAssistantService : Service() {
         private const val CAPTURE_DELAY_MS = 180L
         private const val BUBBLE_WINDOW_DP = 48
         private const val BUBBLE_VISIBLE_DP = 34
-        private const val BUBBLE_GLYPH_DP = 26
     }
 }
