@@ -465,18 +465,19 @@ class FloatingAssistantService : Service() {
         return container
     }
 
-    /** Solid white disc with a 1px light-gray rim. */
+    /** Solid white disc inside a thicker, 50% gray rim. */
     private fun createAssistiveTouchDrawable(): LayerDrawable {
         val rim = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(0xFFD1D1D6.toInt())
+            setColor(0x80D1D1D6.toInt())
         }
         val fill = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(0xFFFFFFFF.toInt())
         }
+        val inset = dp(3)
         return LayerDrawable(arrayOf(rim, fill)).apply {
-            setLayerInset(1, 1, 1, 1, 1)
+            setLayerInset(1, inset, inset, inset, inset)
         }
     }
 
