@@ -1155,7 +1155,7 @@ class FloatingAssistantService : Service() {
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L
-        private const val BUBBLE_WINDOW_DP = 48
-        private const val BUBBLE_VISIBLE_DP = 34
+        private const val BUBBLE_WINDOW_DP = 42
+        private const val BUBBLE_VISIBLE_DP = 28
     }
 }
