@@ -43,8 +43,6 @@ import app.sidereply.ui.theme.GroupedCardShapes
 fun SettingsTab(
     state: MainUiState,
     contentPadding: PaddingValues,
-    onWechatOnlyChange: (Boolean) -> Unit,
-    onDualAppChange: (Boolean) -> Unit,
     onThemeModeChange: (AppPreferences.ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenRootCommands: () -> Unit,
@@ -62,32 +60,7 @@ fun SettingsTab(
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // Group 1: Floating Bubble Scope
-        item(key = "scope_group") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SectionHeader(title = stringResource(R.string.settings_section_scope))
-                Spacer(Modifier.height(6.dp))
-
-                SwitchPreferenceTile(
-                    shape = GroupedCardShapes.Top,
-                    icon = SideReplyIcons.ChatBubble,
-                    title = stringResource(R.string.wechat_only_title),
-                    subtitle = stringResource(R.string.wechat_only_desc),
-                    checked = state.wechatOnly,
-                    onCheckedChange = onWechatOnlyChange,
-                )
-                SwitchPreferenceTile(
-                    shape = GroupedCardShapes.Bottom,
-                    icon = SideReplyIcons.DualApps,
-                    title = stringResource(R.string.dual_app_title),
-                    subtitle = stringResource(R.string.dual_app_desc),
-                    checked = state.dualAppSupport,
-                    onCheckedChange = onDualAppChange,
-                )
-            }
-        }
-
-        // Group 2: Material You & Appearance
+        // Material You & Appearance
         item(key = "appearance_group") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SectionHeader(title = stringResource(R.string.settings_section_appearance))

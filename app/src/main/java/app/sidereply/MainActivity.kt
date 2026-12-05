@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -32,6 +33,7 @@ import app.sidereply.ui.main.SideReplyApp
 import app.sidereply.ui.theme.SideReplyTheme
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
 
@@ -40,9 +42,16 @@ class MainActivity : ComponentActivity() {
     private val snackbarHostState = SnackbarHostState()
     private var uiState by mutableStateOf(MainUiState())
     private var overlayStartInFlight = false
+    private var settingsSession = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val openUi = intent?.getBooleanExtra(EXTRA_OPEN_UI, false) == true
+        if (!openUi && hasNotificationPermission()) {
+            launchHiddenServiceAndFinish()
+            return
+        }
+        settingsSession = true
         prefs = AppPreferences(this)
         loadInitialState()
         maybeAutoStartOverlay()
@@ -111,14 +120,6 @@ class MainActivity : ComponentActivity() {
                     },
                     onSaveSettings = { saveSettings() },
                     onTestConnection = { testConnection() },
-                    onWechatOnlyChange = { checked ->
-                        prefs.showInAllApps = !checked
-                        uiState = uiState.copy(wechatOnly = checked)
-                    },
-                    onDualAppChange = { checked ->
-                        prefs.dualAppSupport = checked
-                        uiState = uiState.copy(dualAppSupport = checked)
-                    },
                     onThemeModeChange = { mode ->
                         prefs.themeMode = mode
                         uiState = uiState.copy(themeMode = mode)
@@ -145,15 +146,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!settingsSession) return
         isForeground = true
         refreshRootServiceStatus()
         refreshSavedKeyState()
         maybeAutoStartOverlay()
+        notifyAssistantVisibility(visible = true)
     }
 
     override fun onPause() {
+        if (!settingsSession) {
+            super.onPause()
+            return
+        }
         isForeground = false
         persistTypedApiKey()
+        notifyAssistantVisibility(visible = false)
         if (uiState.keyVisible) {
             uiState = uiState.copy(keyVisible = false)
         }
@@ -161,7 +169,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (!uiState.rootStarting && !isChangingConfigurations) {
+        if (settingsSession && !uiState.rootStarting && !isChangingConfigurations) {
             stoppedUntilNextOpen = false
             autoStartSuppressed = false
         }
@@ -170,8 +178,45 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         isForeground = false
-        worker.shutdownNow()
+        if (settingsSession) worker.shutdownNow()
         super.onDestroy()
+    }
+
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Icon taps keep the assistant in the background. Settings open from the notification. */
+    private fun launchHiddenServiceAndFinish() {
+        val appContext = applicationContext
+        thread(name = "sidereply-start") {
+            runCatching {
+                if (!RootManager.isReady(appContext)) {
+                    RootManager.grantPermissionsViaRoot(appContext)
+                }
+                if (RootManager.canDrawOverlays(appContext)) {
+                    appContext.startForegroundService(
+                        Intent(appContext, FloatingAssistantService::class.java),
+                    )
+                }
+            }
+        }
+        Toast.makeText(this, getString(R.string.toast_open_from_notification), Toast.LENGTH_LONG).show()
+        finish()
+    }
+
+    private fun notifyAssistantVisibility(visible: Boolean) {
+        val action = if (visible) {
+            FloatingAssistantService.ACTION_UI_VISIBLE
+        } else {
+            FloatingAssistantService.ACTION_UI_HIDDEN
+        }
+        runCatching {
+            startService(
+                Intent(this, FloatingAssistantService::class.java).setAction(action),
+            )
+        }
     }
 
     private fun loadInitialState() {
@@ -503,6 +548,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_UI = "open_ui"
         private const val REQUEST_NOTIFICATIONS = 2001
 
         /**

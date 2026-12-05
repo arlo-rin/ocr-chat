@@ -7,7 +7,7 @@ import android.provider.Settings
 
 /**
  * Root is used for two things only:
- *  - the one-time appops grants for the overlay and UsageStats foreground detection;
+ *  - the one-time appops grant for the overlay;
  *  - the `screencap` command when the user taps the bubble.
  *
  * If the two appops grants already exist, the user can start the bubble without another
@@ -41,12 +41,11 @@ object RootManager {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    fun isReady(context: Context): Boolean =
-        canDrawOverlays(context) && hasUsageAccess(context)
+    fun isReady(context: Context): Boolean = canDrawOverlays(context)
 
     /**
-     * Grants SYSTEM_ALERT_WINDOW and GET_USAGE_STATS through `su`. This is only called
-     * when one of those appops is missing; normal starts do not invoke su.
+     * Grants SYSTEM_ALERT_WINDOW through `su`. This is only called when the overlay
+     * appop is missing; normal starts do not invoke su.
      */
     fun grantPermissionsViaRoot(context: Context) {
         val packageName = context.packageName
@@ -54,9 +53,6 @@ object RootManager {
             append("appops set ")
             append(packageName)
             append(" SYSTEM_ALERT_WINDOW allow; ")
-            append("appops set ")
-            append(packageName)
-            append(" GET_USAGE_STATS allow; ")
             append("id")
         }
 
@@ -77,9 +73,6 @@ object RootManager {
 
         if (!waitFor { canDrawOverlays(context) }) {
             throw SetupException(SetupError.OVERLAY_NOT_GRANTED)
-        }
-        if (!waitFor { hasUsageAccess(context) }) {
-            throw SetupException(SetupError.USAGE_NOT_GRANTED)
         }
     }
 

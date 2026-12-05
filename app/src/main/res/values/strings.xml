@@ -17,11 +17,9 @@
 
     <!-- Home Hero & Service Control -->
     <string name="service_off_title">Root 悬浮球未启动</string>
-    <string name="service_off_desc">打开应用时会自动启动，并在微信聊天侧边显示悬浮球。首次启动会通过 Root 自动配置悬浮窗与使用情况权限，全程不使用无障碍服务。</string>
-    <string name="service_on_title">Root 悬浮球运行中</string>
-    <string name="service_on_desc">切回微信聊天界面，轻点侧边悬浮球即可识图生成 3 条自然回复；长按拖动可贴合左右边缘。</string>
-    <string name="service_on_desc_wechat_only">悬浮球在本页和桌面会自动隐藏。请打开微信即可看到侧边悬浮球；若要在其他应用测试，请点下方「所有应用可用」。</string>
-    <string name="service_on_desc_all_apps">悬浮球已允许在微信及其他应用显示（本页和桌面除外），切至任意其他应用即可看到侧边悬浮球。</string>
+    <string name="service_off_desc">侧答会一直在后台运行，平时不显示悬浮球，也不查询前台应用。首次启动会通过 Root 开启悬浮窗权限。</string>
+    <string name="service_on_title">侧答在后台运行</string>
+    <string name="service_on_desc">平时悬浮球是隐藏的。在任意界面从屏幕左缘或右缘向内划一下，小球就会弹出来；点一下即可识图回复。设置页只能从通知栏进入。</string>
     <string name="scope_chip_wechat">仅在微信显示</string>
     <string name="scope_chip_all_apps">所有应用可用</string>
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
@@ -29,11 +27,11 @@
     <string name="overlay_stop">停止悬浮球</string>
     <string name="root_starting">正在请求 Root 权限…</string>
     <string name="root_waiting_for_grant">请在 Root 管理器中允许侧答，授权后将自动启动</string>
-    <string name="service_state_running">Root 截屏 · 使用情况感知前台</string>
+    <string name="service_state_running">隐藏待命 · 侧滑唤出悬浮球</string>
     <string name="service_state_ready">已停止，重新打开应用会自动启动</string>
     <string name="service_permission_overlay">缺少悬浮窗权限</string>
     <string name="service_permission_usage">缺少使用情况访问权限</string>
-    <string name="service_permissions_missing">缺少悬浮窗或使用情况访问权限，悬浮球无法启动</string>
+    <string name="service_permissions_missing">缺少悬浮窗权限，侧答无法在后台待命</string>
     <string name="service_state_needs_root">首次启动将通过 Root 自动授予权限</string>
 
     <!-- Home Bento Cards -->
@@ -58,18 +56,19 @@
 
     <!-- Home Guide -->
     <string name="guide_title">三步上手</string>
-    <string name="guide_step_1_title">打开应用即开启悬浮球</string>
-    <string name="guide_step_1_desc">打开侧答会自动开启悬浮球，并完成悬浮窗与前台识别授权。再配置支持识图的模型接口即可。</string>
-    <string name="guide_step_2_title">在微信里轻点侧边小球</string>
-    <string name="guide_step_2_desc">侧答会先隐藏自身再截屏，压缩为 JPEG 直接发给识图模型。</string>
+    <string name="guide_step_1_title">让侧答留在后台</string>
+    <string name="guide_step_1_desc">它会一直运行，平时不查询、不显示。设置页从通知栏点进来。</string>
+    <string name="guide_step_2_title">从侧边划一下</string>
+    <string name="guide_step_2_desc">在微信或任意界面，从屏幕左缘或右缘向内划一下，悬浮球才会弹出来。点一下后先隐藏自身再截屏。</string>
     <string name="guide_step_3_title">选语气、点一下即复制</string>
     <string name="guide_step_3_desc">三条不同语气可直接复制粘贴，也可指定风格继续换一组。</string>
 
     <!-- Notification & Root Errors -->
     <string name="notification_channel_name">侧答悬浮球</string>
-    <string name="notification_channel_desc">保持微信侧边的 AI 回复小助手运行</string>
-    <string name="notification_title">侧答正在运行</string>
-    <string name="notification_text">打开微信聊天，侧边会出现 AI 悬浮球</string>
+    <string name="notification_channel_desc">侧答在后台待命，点按通知进入设置</string>
+    <string name="notification_title">侧答正在后台运行</string>
+    <string name="notification_text">从屏幕侧边向内划一下唤出悬浮球，点此通知进入设置</string>
+    <string name="toast_open_from_notification">侧答已在后台运行。请从通知栏进入设置。</string>
     <string name="toast_overlay_started">Root 悬浮球已启动</string>
     <string name="toast_overlay_stopped">悬浮球已停止</string>
     <string name="root_error_su_missing">没有找到 su。请确认手机已正确 Root，并授予侧答超级用户权限。</string>
@@ -133,7 +132,7 @@
     <string name="root_commands_title">Root 执行命令清单</string>
     <string name="root_commands_subtitle">仅执行 3 类固定命令 · 不使用无障碍服务</string>
     <string name="root_cmd_1_title">1. 首次一次性权限授权</string>
-    <string name="root_cmd_1_desc">开启悬浮窗与使用情况访问权限，并用 id 校验是否成功获得 uid=0。</string>
+    <string name="root_cmd_1_desc">开启悬浮窗权限，并用 id 校验是否成功获得 uid=0。</string>
     <string name="root_cmd_2_title">2. 点击小球时内存截屏</string>
     <string name="root_cmd_2_desc">PNG 通过标准输出直接读入内存并压缩为 JPEG，不写入磁盘或相册。</string>
     <string name="root_cmd_3_title">3. 双开焦点窗口探测（仅多用户设备）</string>

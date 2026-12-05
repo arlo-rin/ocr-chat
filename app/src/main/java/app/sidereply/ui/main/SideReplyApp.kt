@@ -65,8 +65,6 @@ fun SideReplyApp(
     onDismissClearKey: () -> Unit,
     onSaveSettings: () -> Unit,
     onTestConnection: () -> Unit,
-    onWechatOnlyChange: (Boolean) -> Unit,
-    onDualAppChange: (Boolean) -> Unit,
     onThemeModeChange: (AppPreferences.ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenRootCommands: () -> Unit,
@@ -194,7 +192,6 @@ fun SideReplyApp(
                     state = state,
                     contentPadding = innerPadding,
                     onToggleService = onToggleService,
-                    onWechatOnlyChange = onWechatOnlyChange,
                     onOpenModelTab = { onSelectTab(MainTab.MODEL) },
                     onOpenRootCommands = onOpenRootCommands,
                     onCopySampleReply = onCopySampleReply,
@@ -212,8 +209,6 @@ fun SideReplyApp(
                 MainTab.SETTINGS -> SettingsTab(
                     state = state,
                     contentPadding = innerPadding,
-                    onWechatOnlyChange = onWechatOnlyChange,
-                    onDualAppChange = onDualAppChange,
                     onThemeModeChange = onThemeModeChange,
                     onDynamicColorChange = onDynamicColorChange,
                     onOpenRootCommands = onOpenRootCommands,
@@ -351,7 +346,7 @@ private fun RootCommandsSheetBody(onDismiss: () -> Unit) {
     val commands = listOf(
         Triple(
             stringResource(R.string.root_cmd_1_title),
-            "appops set app.sidereply SYSTEM_ALERT_WINDOW allow\nappops set app.sidereply GET_USAGE_STATS allow",
+            "appops set app.sidereply SYSTEM_ALERT_WINDOW allow",
             stringResource(R.string.root_cmd_1_desc),
         ),
         Triple(

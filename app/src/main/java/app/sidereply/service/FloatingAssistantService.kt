@@ -7,12 +7,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -60,7 +60,6 @@ import app.sidereply.ai.ReplySuggestion
 import app.sidereply.data.AppPreferences
 import app.sidereply.root.RootManager
 import app.sidereply.root.RootShell
-import app.sidereply.root.WindowFocusProbe
 import app.sidereply.ui.SheetRootLayout
 import app.sidereply.ui.sheet.OverlayLifecycleOwner
 import app.sidereply.ui.sheet.ReplySheetContent
@@ -71,6 +70,7 @@ import app.sidereply.ui.theme.SideReplyTheme
 import app.sidereply.ui.theme.resolveSideReplyColorScheme
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
@@ -78,9 +78,9 @@ import kotlin.math.hypot
  *  - a draggable Material You floating orb, visible only while the target app is foreground;
  *  - a Compose Material 3 reply bottom sheet shown after a deliberate tap.
  *
- * Foreground detection uses UsageStatsManager (authorised through Root); screenshots
- * run `/system/bin/screencap` through su. The bubble and sheet are removed before the
- * screenshot, so the assistant never captures its own UI.
+ * The bubble stays hidden until the user swipes inward from either screen edge.
+ * Screenshots run `/system/bin/screencap` through su. The bubble and sheet are removed
+ * before the screenshot, so the assistant never captures its own UI.
  */
 class FloatingAssistantService : Service() {
 
@@ -90,12 +90,10 @@ class FloatingAssistantService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var keyguardManager: KeyguardManager
     private lateinit var powerManager: PowerManager
-    private lateinit var usageStatsManager: UsageStatsManager
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val rootExecutor = Executors.newSingleThreadExecutor()
-    private val focusExecutor = Executors.newSingleThreadExecutor()
     private val aiClient = AiClient()
 
     private var bubbleView: View? = null
@@ -107,8 +105,9 @@ class FloatingAssistantService : Service() {
 
     private var currentSession = 0
     private var assistantBusy = false
-    private var lastForegroundPackage = ""
-    private var lastForegroundUser = 0
+    private var settingsUiVisible = false
+    private var lastRevealY = -1
+    private var lastRevealFromLeft = false
     private var lastScreenshotJpeg: ByteArray? = null
     private var lastSuggestions: List<ReplySuggestion> = emptyList()
     private var lastRequestedStyle: String = ""
@@ -116,15 +115,12 @@ class FloatingAssistantService : Service() {
     private var pendingRound: SheetAiRound? = null
     private val clockFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
     private var lastCaptureAt = 0L
-    private var lastUsageEventTimestamp = 0L
-    private var lastUsagePollAt = 0L
-    private var sawAnyUsageEvent = false
     private var serviceReady = false
-
-    // Dual-space (应用双开) support.
-    private var dualSpacePresent = false
-    private var focusProbeInFlight = false
-    private var nextFocusProbeAt = 0L
+    private val edgeViews = mutableListOf<View>()
+    private var edgeDownX = 0f
+    private var edgeDownY = 0f
+    private var edgeTriggered = false
+    private var screenReceiver: BroadcastReceiver? = null
 
     // Bubble drag state.
     private var dragStartX = 0
@@ -138,33 +134,6 @@ class FloatingAssistantService : Service() {
         ViewConfiguration.get(this).scaledTouchSlop
     }
 
-    private val homePackages: Set<String> by lazy {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        packageManager
-            .queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-            .mapNotNull { it.activityInfo?.packageName }
-            .toSet()
-    }
-
-    private val pollRunnable = object : Runnable {
-        override fun run() {
-            if (!isRunning) return
-            if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) {
-                if (sheetView != null) closeSheet(restoreBubble = false)
-                hideBubble()
-            } else {
-                updateForegroundPackage()
-                maybeProbeFocusedWindow()
-                if (!MainActivity.isForeground && isTargetPackage(lastForegroundPackage) && !assistantBusy) {
-                    showBubbleIfAllowed()
-                } else {
-                    hideBubble()
-                }
-            }
-            mainHandler.postDelayed(this, POLL_INTERVAL_MS)
-        }
-    }
-
     override fun onCreate() {
         super.onCreate()
         isRunning = true
@@ -173,21 +142,20 @@ class FloatingAssistantService : Service() {
         windowManager = getSystemService(WindowManager::class.java)
         keyguardManager = getSystemService(KeyguardManager::class.java)
         powerManager = getSystemService(PowerManager::class.java)
-        usageStatsManager = getSystemService(UsageStatsManager::class.java)
 
         createNotificationChannel()
         startInForeground()
 
-        if (!RootManager.canDrawOverlays(this) || !RootManager.hasUsageAccess(this)) {
-            Log.w(TAG, "Missing overlay or usage access; stopping root overlay service")
+        if (!RootManager.canDrawOverlays(this)) {
+            Log.w(TAG, "Missing overlay access; stopping assistant service")
             Toast.makeText(this, R.string.service_permissions_missing, Toast.LENGTH_LONG).show()
             stopSelf()
             return
         }
 
         serviceReady = true
-        detectDualSpaces()
-        mainHandler.post(pollRunnable)
+        registerScreenReceiver()
+        showEdgeCatchers()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -196,8 +164,16 @@ class FloatingAssistantService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
-            ACTION_REFRESH_THEME -> {
-                refreshOverlayTheme()
+            ACTION_REFRESH_THEME -> refreshOverlayTheme()
+            ACTION_UI_VISIBLE -> {
+                settingsUiVisible = true
+                closeSheet(restoreBubble = false)
+                hideBubble()
+                removeEdgeCatchers()
+            }
+            ACTION_UI_HIDDEN -> {
+                settingsUiVisible = false
+                if (serviceReady) showEdgeCatchers()
             }
         }
         return if (serviceReady) START_STICKY else START_NOT_STICKY
@@ -217,10 +193,12 @@ class FloatingAssistantService : Service() {
         currentSession++
         closeSheet(restoreBubble = false)
         hideBubble()
+        removeEdgeCatchers()
+        screenReceiver?.let { runCatching { unregisterReceiver(it) } }
+        screenReceiver = null
         mainHandler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         rootExecutor.shutdownNow()
-        focusExecutor.shutdownNow()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -230,16 +208,14 @@ class FloatingAssistantService : Service() {
             themeMode = prefs.themeMode,
             dynamicColor = prefs.dynamicColor,
         )
-        if (bubbleView != null) {
+        if (bubbleView != null && !assistantBusy) {
             hideBubble()
-            if (isTargetPackage(lastForegroundPackage) && !assistantBusy) {
-                showBubbleIfAllowed()
-            }
+            showBubbleIfAllowed()
         }
     }
 
     // ---------------------------------------------------------------------------------
-    // Foreground service + UsageStats polling
+    // Foreground service + edge swipe
     // ---------------------------------------------------------------------------------
 
     private fun createNotificationChannel() {
@@ -258,9 +234,9 @@ class FloatingAssistantService : Service() {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
-            ),
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_UI, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
@@ -284,127 +260,107 @@ class FloatingAssistantService : Service() {
         }
     }
 
-    private fun updateForegroundPackage() {
-        val now = System.currentTimeMillis()
-        val firstQuery = lastUsagePollAt == 0L
-        val begin = if (firstQuery) {
-            now - INITIAL_USAGE_LOOKBACK_MS
-        } else {
-            maxOf(lastUsagePollAt - 1_000L, now - RECENT_USAGE_LOOKBACK_MS)
+    private fun registerScreenReceiver() {
+        if (screenReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action != Intent.ACTION_SCREEN_OFF) return
+                closeSheet(restoreBubble = false)
+                hideBubble()
+            }
         }
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        screenReceiver = receiver
+    }
 
-        val events = try {
-            usageStatsManager.queryEvents(begin, now)
+    private fun showEdgeCatchers() {
+        if (settingsUiVisible || edgeViews.isNotEmpty()) return
+        if (!RootManager.canDrawOverlays(this)) return
+        val bounds = currentScreenBounds()
+        val insets = currentSystemBarInsets()
+        val width = dp(EDGE_WIDTH_DP)
+        val height = dp(EDGE_HEIGHT_DP)
+        val minY = insets.top
+        val maxY = (bounds.height() - height - insets.bottom).coerceAtLeast(minY)
+        val preferred = if (prefs.bubbleY >= 0) prefs.bubbleY - height / 2 else (bounds.height() - height) / 2
+        val y = preferred.coerceIn(minY, maxY)
+        addEdgeCatcher(x = 0, y = y, width = width, height = height, fromLeft = true)
+        addEdgeCatcher(
+            x = (bounds.width() - width).coerceAtLeast(0),
+            y = y,
+            width = width,
+            height = height,
+            fromLeft = false,
+        )
+    }
+
+    private fun addEdgeCatcher(x: Int, y: Int, width: Int, height: Int, fromLeft: Boolean) {
+        val view = View(this).apply {
+            setOnTouchListener { _, event -> handleEdgeTouch(fromLeft, event) }
+        }
+        val params = WindowManager.LayoutParams(
+            width,
+            height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            this.x = x
+            this.y = y
+            setTitle(if (fromLeft) "SideReplyEdgeLeft" else "SideReplyEdgeRight")
+            setFitInsetsTypes(0)
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        try {
+            windowManager.addView(view, params)
+            edgeViews += view
         } catch (e: Exception) {
-            Log.w(TAG, "Unable to query UsageStats", e)
-            return
-        }
-
-        var newestTimestamp = lastUsageEventTimestamp
-        var newestPackage: String? = null
-        val event = UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
-            sawAnyUsageEvent = true
-            if (event.timeStamp <= newestTimestamp) continue
-            val pkg = event.packageName ?: continue
-            newestTimestamp = event.timeStamp
-            newestPackage = pkg
-        }
-
-        if (newestPackage == null && firstQuery) {
-            newestPackage = runCatching {
-                usageStatsManager.queryUsageStats(
-                    UsageStatsManager.INTERVAL_BEST,
-                    now - INITIAL_USAGE_LOOKBACK_MS,
-                    now,
-                )
-                    ?.asSequence()
-                    ?.filter { !it.packageName.isNullOrBlank() && it.lastTimeUsed > 0L }
-                    ?.maxByOrNull { it.lastTimeUsed }
-                    ?.packageName
-            }.getOrNull()
-        }
-
-        lastUsagePollAt = now
-        if (newestPackage != null) {
-            lastUsageEventTimestamp = newestTimestamp
-            if (newestPackage != lastForegroundPackage) {
-                Log.i(TAG, "UsageStats foreground: $newestPackage")
-            }
-            lastForegroundPackage = newestPackage
+            Log.w(TAG, "Unable to add edge catcher", e)
         }
     }
 
-    private fun isTargetPackage(pkg: String): Boolean {
-        if (pkg.isBlank() || pkg == packageName) return false
-        if (pkg == "com.android.systemui" || pkg == "android") return false
-        if (isWechatPackage(pkg)) return true
-        if (!prefs.showInAllApps) return false
-        if (pkg in homePackages) return false
-        return true
+    private fun handleEdgeTouch(fromLeft: Boolean, event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                edgeDownX = event.rawX
+                edgeDownY = event.rawY
+                edgeTriggered = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - edgeDownX
+                val dy = event.rawY - edgeDownY
+                val inward = if (fromLeft) dx else -dx
+                if (!edgeTriggered && inward > dp(EDGE_SWIPE_DP) && inward > abs(dy)) {
+                    edgeTriggered = true
+                    revealBubble(event.rawY, fromLeft)
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+        }
+        return false
     }
 
-    private fun isWechatPackage(pkg: String): Boolean =
-        pkg == AppPreferences.WECHAT_PACKAGE ||
-            pkg.startsWith("${AppPreferences.WECHAT_PACKAGE}.")
-
-    // ---------------------------------------------------------------------------------
-    // Dual-space (应用双开) foreground detection
-    // ---------------------------------------------------------------------------------
-
-    private fun detectDualSpaces() {
-        focusExecutor.execute {
-            val users = runCatching { RootShell.runText("pm list users", 8_000L) }.getOrNull()
-                ?: return@execute
-            val extraUsers = USER_INFO.findAll(users)
-                .mapNotNull { it.groupValues[1].toIntOrNull() }
-                .filter { it != 0 }
-                .toSet()
-            if (extraUsers.isEmpty()) {
-                Log.i(TAG, "No dual-space user; focused-window probing stays off")
-                return@execute
-            }
-            Log.i(TAG, "Dual-space users detected: $extraUsers")
-            mainHandler.post { dualSpacePresent = true }
+    private fun removeEdgeCatchers() {
+        val views = edgeViews.toList()
+        edgeViews.clear()
+        for (view in views) {
+            runCatching { windowManager.removeViewImmediate(view) }
         }
     }
 
-    private fun maybeProbeFocusedWindow() {
-        val dualSpaceActive = dualSpacePresent && prefs.dualAppSupport
-        val usageStaleOutsideApp = !MainActivity.isForeground &&
-            (lastForegroundPackage.isBlank() || lastForegroundPackage == packageName || !sawAnyUsageEvent)
-        if (!dualSpaceActive && !usageStaleOutsideApp) return
-        if (assistantBusy || focusProbeInFlight) return
-        val now = SystemClock.uptimeMillis()
-        if (now < nextFocusProbeAt) return
-
-        focusProbeInFlight = true
-        nextFocusProbeAt = now + if (bubbleView != null) FOCUS_PROBE_VISIBLE_MS else FOCUS_PROBE_HIDDEN_MS
-
-        focusExecutor.execute {
-            val window = try {
-                WindowFocusProbe.parse(RootShell.runText(WindowFocusProbe.COMMAND, 4_000L))
-            } catch (e: Exception) {
-                Log.w(TAG, "Focused-window probe failed; retrying later", e)
-                mainHandler.post {
-                    focusProbeInFlight = false
-                    nextFocusProbeAt = SystemClock.uptimeMillis() + FOCUS_PROBE_FAILURE_BACKOFF_MS
-                }
-                return@execute
-            }
-            mainHandler.post {
-                focusProbeInFlight = false
-                if (window != null && window.packageName != lastForegroundPackage) {
-                    Log.i(TAG, "Focused window: ${window.packageName} (user ${window.userId})")
-                }
-                if (window != null) {
-                    lastForegroundPackage = window.packageName
-                    lastForegroundUser = window.userId
-                }
-            }
-        }
+    private fun revealBubble(rawY: Float, fromLeft: Boolean) {
+        if (settingsUiVisible || assistantBusy || sheetView != null) return
+        if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
+        lastRevealY = rawY.toInt()
+        lastRevealFromLeft = fromLeft
+        if (bubbleView != null) return
+        showBubbleIfAllowed()
     }
 
     // ---------------------------------------------------------------------------------
@@ -414,9 +370,8 @@ class FloatingAssistantService : Service() {
     private fun showBubbleIfAllowed() {
         if (!::prefs.isInitialized) return
         if (!RootManager.canDrawOverlays(this)) return
-        if (assistantBusy || sheetView != null || bubbleView != null) return
+        if (settingsUiVisible || assistantBusy || sheetView != null || bubbleView != null) return
         if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
-        if (!isTargetPackage(lastForegroundPackage)) return
 
         val view = buildBubbleView()
         val params = buildBubbleParams()
@@ -425,7 +380,7 @@ class FloatingAssistantService : Service() {
 
         try {
             windowManager.addView(view, params)
-            Log.i(TAG, "Floating bubble shown for $lastForegroundPackage")
+            Log.i(TAG, "Floating bubble shown")
         } catch (e: Exception) {
             Log.w(TAG, "Unable to add floating bubble", e)
             bubbleView = null
@@ -523,8 +478,9 @@ class FloatingAssistantService : Service() {
         val maxX = (bounds.width() - size).coerceAtLeast(0)
         val minY = insets.top
         val maxY = (bounds.height() - size - insets.bottom).coerceAtLeast(minY)
-        val storedY = prefs.bubbleY
-        val initialY = if (storedY >= 0) storedY else (bounds.height() * 0.54f).toInt()
+        val anchorY = if (lastRevealY >= 0) lastRevealY - size / 2 else prefs.bubbleY
+        val initialY = if (anchorY >= 0) anchorY else (bounds.height() * 0.54f).toInt()
+        val initialX = if (lastRevealFromLeft) 0 else maxX
 
         return WindowManager.LayoutParams(
             size,
@@ -536,7 +492,7 @@ class FloatingAssistantService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = maxX
+            x = initialX
             y = initialY.coerceIn(minY, maxY)
             setTitle("SideReplyBubble")
             setFitInsetsTypes(0)
@@ -982,7 +938,7 @@ class FloatingAssistantService : Service() {
         return root
     }
 
-    private fun closeSheet(restoreBubble: Boolean = true) {
+    private fun closeSheet(restoreBubble: Boolean = false) {
         currentSession++
         hideSheetKeyboard()
         val root = sheetView
@@ -1075,9 +1031,9 @@ class FloatingAssistantService : Service() {
     private fun openSettings() {
         try {
             startActivity(
-                Intent(this, MainActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
-                ),
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_UI, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )
         } catch (e: Exception) {
             Log.w(TAG, "Unable to open settings", e)
@@ -1103,6 +1059,8 @@ class FloatingAssistantService : Service() {
     companion object {
         const val ACTION_STOP = "app.sidereply.action.STOP"
         const val ACTION_REFRESH_THEME = "app.sidereply.action.REFRESH_THEME"
+        const val ACTION_UI_VISIBLE = "app.sidereply.action.UI_VISIBLE"
+        const val ACTION_UI_HIDDEN = "app.sidereply.action.UI_HIDDEN"
 
         @Volatile
         var isRunning: Boolean = false
@@ -1111,15 +1069,9 @@ class FloatingAssistantService : Service() {
         private const val TAG = "SideReplyService"
         private const val CHANNEL_ID = "side_reply_overlay"
         private const val NOTIFICATION_ID = 5311
-        private const val POLL_INTERVAL_MS = 900L
-        private const val INITIAL_USAGE_LOOKBACK_MS = 10 * 60 * 1000L
-        private const val RECENT_USAGE_LOOKBACK_MS = 15_000L
-
-        private const val FOCUS_PROBE_HIDDEN_MS = 1_800L
-        private const val FOCUS_PROBE_VISIBLE_MS = 5_000L
-        private const val FOCUS_PROBE_FAILURE_BACKOFF_MS = 60_000L
-
-        private val USER_INFO = Regex("""UserInfo\{(\d+):""")
+        private const val EDGE_WIDTH_DP = 18
+        private const val EDGE_HEIGHT_DP = 168
+        private const val EDGE_SWIPE_DP = 36
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L
