@@ -19,6 +19,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Outline
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
@@ -278,8 +279,12 @@ class FloatingAssistantService : Service() {
         if (!RootManager.canDrawOverlays(this)) return
         val bounds = currentScreenBounds()
         val insets = currentSystemBarInsets()
-        val width = dp(EDGE_WIDTH_DP)
-        val height = dp(EDGE_HEIGHT_DP)
+        val gesture = windowManager.currentWindowMetrics.windowInsets
+            .getInsets(WindowInsets.Type.systemGestures())
+        val width = maxOf(gesture.left, gesture.right, dp(EDGE_WIDTH_DP))
+            .coerceAtMost(dp(EDGE_WIDTH_MAX_DP))
+        // The system only honors 200dp of back-gesture exclusion per edge.
+        val height = dp(EDGE_HEIGHT_DP).coerceAtMost(dp(EDGE_EXCLUSION_MAX_DP))
         val minY = insets.top
         val maxY = (bounds.height() - height - insets.bottom).coerceAtLeast(minY)
         val preferred = if (prefs.bubbleY >= 0) prefs.bubbleY - height / 2 else (bounds.height() - height) / 2
@@ -297,6 +302,10 @@ class FloatingAssistantService : Service() {
     private fun addEdgeCatcher(x: Int, y: Int, width: Int, height: Int, fromLeft: Boolean) {
         val view = View(this).apply {
             setOnTouchListener { _, event -> handleEdgeTouch(fromLeft, event) }
+            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.width == 0 || v.height == 0) return@addOnLayoutChangeListener
+                v.systemGestureExclusionRects = listOf(Rect(0, 0, v.width, v.height))
+            }
         }
         val params = WindowManager.LayoutParams(
             width,
@@ -335,9 +344,11 @@ class FloatingAssistantService : Service() {
                 val dx = event.rawX - edgeDownX
                 val dy = event.rawY - edgeDownY
                 val inward = if (fromLeft) dx else -dx
-                if (!edgeTriggered && inward > dp(EDGE_SWIPE_DP) && inward > abs(dy)) {
+                val vertical = abs(dy) > dp(EDGE_SWIPE_DP) && abs(dy) > inward
+                val horizontal = inward > dp(EDGE_SWIPE_DP) && inward > abs(dy)
+                if (!edgeTriggered && (vertical || horizontal)) {
                     edgeTriggered = true
-                    revealBubble(event.rawY, fromLeft)
+                    revealBubble(edgeDownY, fromLeft)
                 }
                 return true
             }
@@ -1069,8 +1080,10 @@ class FloatingAssistantService : Service() {
         private const val TAG = "SideReplyService"
         private const val CHANNEL_ID = "side_reply_overlay"
         private const val NOTIFICATION_ID = 5311
-        private const val EDGE_WIDTH_DP = 18
-        private const val EDGE_HEIGHT_DP = 168
+        private const val EDGE_WIDTH_DP = 24
+        private const val EDGE_WIDTH_MAX_DP = 48
+        private const val EDGE_HEIGHT_DP = 200
+        private const val EDGE_EXCLUSION_MAX_DP = 200
         private const val EDGE_SWIPE_DP = 36
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
