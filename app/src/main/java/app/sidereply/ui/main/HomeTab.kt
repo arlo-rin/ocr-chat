@@ -25,9 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -35,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,56 +118,45 @@ private fun ServiceHeroCard(
     onToggleService: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    if (state.serviceRunning) {
-        FilledTonalButton(
-            onClick = onToggleService,
-            enabled = !state.rootStarting,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = CircleShape,
+    val status = when {
+        state.rootStarting -> stringResource(R.string.root_starting)
+        state.serviceRunning -> stringResource(R.string.overlay_switch_on)
+        !state.overlayGranted -> stringResource(R.string.service_permission_overlay)
+        else -> stringResource(R.string.overlay_switch_off)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(
-                imageVector = SideReplyIcons.StopCircle,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.overlay_stop),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-    } else {
-        Button(
-            onClick = onToggleService,
-            enabled = !state.rootStarting,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = CircleShape,
-        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.overlay_switch_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             if (state.rootStarting) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.2.dp,
-                    color = colors.onPrimary,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.root_starting),
-                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.4.dp,
                 )
             } else {
-                Icon(
-                    imageVector = SideReplyIcons.Power,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.overlay_start),
-                    style = MaterialTheme.typography.labelLarge,
+                Switch(
+                    checked = state.serviceRunning,
+                    onCheckedChange = { onToggleService() },
                 )
             }
         }

@@ -25,6 +25,9 @@
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
     <string name="overlay_start">启动悬浮球</string>
     <string name="overlay_stop">停止悬浮球</string>
+    <string name="overlay_switch_title">悬浮窗</string>
+    <string name="overlay_switch_on">运行中</string>
+    <string name="overlay_switch_off">已关闭</string>
     <string name="root_starting">正在请求 Root 权限…</string>
     <string name="root_waiting_for_grant">请在 Root 管理器中允许侧答，授权后将自动启动</string>
     <string name="service_state_running">隐藏待命 · 右上角唤出悬浮球</string>
