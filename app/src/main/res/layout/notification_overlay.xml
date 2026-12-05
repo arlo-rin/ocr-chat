@@ -20,7 +20,7 @@
         android:layout_width="wrap_content"
         android:layout_height="32dp"
         android:layout_marginStart="12dp"
-        android:background="@drawable/notification_toggle_bg"
+        android:background="@drawable/notification_toggle_on"
         android:gravity="center"
         android:minWidth="72dp"
         android:paddingStart="14dp"

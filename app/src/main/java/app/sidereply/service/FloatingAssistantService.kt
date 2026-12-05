@@ -260,6 +260,11 @@ class FloatingAssistantService : Service() {
                 R.id.notification_toggle,
                 getString(if (enabled) R.string.notification_overlay_off else R.string.notification_overlay_on),
             )
+            setInt(
+                R.id.notification_toggle,
+                "setBackgroundResource",
+                if (enabled) R.drawable.notification_toggle_off else R.drawable.notification_toggle_on,
+            )
             setOnClickPendingIntent(R.id.notification_status, contentIntent)
             setOnClickPendingIntent(R.id.notification_toggle, toggleIntent)
         }
