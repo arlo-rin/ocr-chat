@@ -186,6 +186,10 @@ class FloatingAssistantService : Service() {
         super.onConfigurationChanged(newConfig)
         closeSheet(restoreBubble = false)
         hideBubble()
+        removeEdgeCatchers()
+        mainHandler.post {
+            if (serviceReady) showEdgeCatchers()
+        }
     }
 
     override fun onDestroy() {
@@ -275,7 +279,7 @@ class FloatingAssistantService : Service() {
     }
 
     private fun showEdgeCatchers() {
-        if (settingsUiVisible || edgeViews.isNotEmpty()) return
+        if (settingsUiVisible || edgeViews.isNotEmpty() || isLandscape()) return
         if (!RootManager.canDrawOverlays(this)) return
         val bounds = currentScreenBounds()
         val insets = currentSystemBarInsets()
@@ -355,8 +359,18 @@ class FloatingAssistantService : Service() {
         }
     }
 
+    private fun isLandscape(): Boolean {
+        if (resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            return true
+        }
+        val bounds = currentScreenBounds()
+        return bounds.width() > bounds.height()
+    }
+
     private fun revealBubble(rawY: Float, fromLeft: Boolean) {
-        if (settingsUiVisible || assistantBusy || sheetView != null) return
+        if (isLandscape() || settingsUiVisible || assistantBusy || sheetView != null) return
         if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
         lastRevealY = rawY.toInt()
         lastRevealFromLeft = fromLeft
@@ -371,7 +385,7 @@ class FloatingAssistantService : Service() {
     private fun showBubbleIfAllowed() {
         if (!::prefs.isInitialized) return
         if (!RootManager.canDrawOverlays(this)) return
-        if (settingsUiVisible || assistantBusy || sheetView != null || bubbleView != null) return
+        if (isLandscape() || settingsUiVisible || assistantBusy || sheetView != null || bubbleView != null) return
         if (!powerManager.isInteractive || keyguardManager.isKeyguardLocked) return
 
         val view = buildBubbleView()
