@@ -90,7 +90,7 @@
     <string name="label_api_key">API Key</string>
     <string name="hint_api_key">sk-…（仅加密保存在本机）</string>
     <string name="api_key_saved_placeholder">已加密保存 · 点右侧眼睛查看，或输入新密钥</string>
-    <string name="api_key_saved_hint">已通过 Android Keystore AES-GCM 加密保存（尾号 %1$s）</string>
+    <string name="api_key_saved_hint">已加密保存在本机（尾号 %1$s）</string>
     <string name="api_key_empty_hint">填写 DeepSeek API Key，仅加密保存在本机</string>
     <string name="key_saved_toast">API Key 已加密保存</string>
     <string name="key_nothing_to_show">还没有保存的 API Key</string>
@@ -140,7 +140,7 @@
     <string name="root_cmd_3_desc">识别应用双开空间中的微信窗口；无双开或关闭开关时完全跳过。</string>
     <string name="got_it">我知道了</string>
     <string name="privacy_title">隐私与数据流向</string>
-    <string name="privacy_body">截图仅在内存压缩后发往你自配的 AI 服务，不落盘、不入相册、不做本地 OCR；API Key 经 Android Keystore AES-GCM 加密保存且禁用云备份。请勿在高度敏感对话中使用，发送前请自行核对内容。</string>
+    <string name="privacy_body">截图仅在内存压缩后发往 DeepSeek，不落盘、不入相册、不做本地 OCR；API Key 加密保存在本机且禁用云备份。请勿在高度敏感对话中使用，发送前请自行核对内容。</string>
     <string name="footer_version">侧答 v%1$s · Material Design 3</string>
 
     <!-- Reply Overlay Sheet -->

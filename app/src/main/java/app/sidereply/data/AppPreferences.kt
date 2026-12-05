@@ -2,6 +2,7 @@ package app.sidereply.data
 
 import android.content.Context
 import app.sidereply.ai.AiConfig
+import java.io.File
 
 /**
  * User-visible settings. Only the encrypted API key is stored; screenshots are never written
@@ -11,6 +12,9 @@ class AppPreferences(context: Context) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val secretStore = SecretStore(
+        File(context.applicationContext.noBackupFilesDir, API_KEY_FILE),
+    )
 
     /** Always the DeepSeek Chat Completions endpoint. Other providers are not configurable. */
     var endpoint: String
@@ -79,7 +83,12 @@ class AppPreferences(context: Context) {
 
     fun apiKey(): String {
         val encrypted = prefs.getString(KEY_API_KEY_CIPHER, null) ?: return ""
-        return SecretStore.decrypt(encrypted).orEmpty()
+        if (encrypted.startsWith(LEGACY_PREFIX)) {
+            val legacy = LegacyKeystore.decrypt(encrypted) ?: return ""
+            runCatching { saveApiKey(legacy) }
+            return legacy
+        }
+        return secretStore.decrypt(encrypted).orEmpty()
     }
 
     fun hasStoredApiKey(): Boolean = apiKey().isNotBlank()
@@ -87,12 +96,15 @@ class AppPreferences(context: Context) {
     fun saveApiKey(key: String) {
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return
-        val encrypted = SecretStore.encrypt(trimmed)
-        prefs.edit().putString(KEY_API_KEY_CIPHER, encrypted).apply()
+        val encrypted = secretStore.encrypt(trimmed)
+        val written = prefs.edit().putString(KEY_API_KEY_CIPHER, encrypted).commit()
+        if (!written || secretStore.decrypt(encrypted) != trimmed) {
+            throw IllegalStateException("API key could not be stored")
+        }
     }
 
     fun clearApiKey() {
-        prefs.edit().remove(KEY_API_KEY_CIPHER).apply()
+        prefs.edit().remove(KEY_API_KEY_CIPHER).commit()
     }
 
     fun toAiConfig(apiKeyOverride: String? = null): AiConfig = AiConfig(
@@ -110,6 +122,8 @@ class AppPreferences(context: Context) {
         private const val KEY_ENDPOINT = "endpoint"
         private const val KEY_MODEL = "model"
         private const val KEY_API_KEY_CIPHER = "api_key_cipher"
+        private const val API_KEY_FILE = "api_key_aes"
+        private const val LEGACY_PREFIX = "v1:"
         private const val KEY_SHOW_ALL_APPS = "show_in_all_apps"
         private const val KEY_DUAL_APP_SUPPORT = "dual_app_support"
         private const val KEY_BUBBLE_Y = "bubble_y"

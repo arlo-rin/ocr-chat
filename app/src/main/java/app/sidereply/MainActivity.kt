@@ -76,6 +76,9 @@ class MainActivity : ComponentActivity() {
                     state = uiState,
                     snackbarHostState = host,
                     onSelectTab = { tab ->
+                        if (uiState.selectedTab == MainTab.MODEL && tab != MainTab.MODEL) {
+                            persistTypedApiKey()
+                        }
                         uiState = uiState.copy(selectedTab = tab)
                     },
                     onToggleService = {
@@ -150,6 +153,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         isForeground = false
+        persistTypedApiKey()
         if (uiState.keyVisible) {
             uiState = uiState.copy(keyVisible = false)
         }
@@ -207,6 +211,21 @@ class MainActivity : ComponentActivity() {
             hasSavedKey = hasKey,
             savedKeyTail = if (hasKey) keyTail(storedKey) else "",
         )
+    }
+
+    /** Keeps a typed key if the activity is left before the save button is pressed. */
+    private fun persistTypedApiKey() {
+        val typed = uiState.apiKeyInput.trim()
+        if (typed.isEmpty() || typed == readSavedKey()) return
+        try {
+            prefs.saveApiKey(typed)
+            uiState = uiState.copy(
+                hasSavedKey = true,
+                savedKeyTail = keyTail(typed),
+            )
+        } catch (_: Exception) {
+            // The explicit save button still reports this failure.
+        }
     }
 
     private fun shouldAutoStartOverlay(): Boolean = OverlayAutoStart.shouldStart(
