@@ -17,7 +17,7 @@
 
     <!-- Home Hero & Service Control -->
     <string name="service_off_title">Root 悬浮球未启动</string>
-    <string name="service_off_desc">启动后将在微信聊天侧边出现悬浮球。首次启动会通过 Root 自动配置悬浮窗与使用情况权限，全程不使用无障碍服务。</string>
+    <string name="service_off_desc">打开应用时会自动启动，并在微信聊天侧边显示悬浮球。首次启动会通过 Root 自动配置悬浮窗与使用情况权限，全程不使用无障碍服务。</string>
     <string name="service_on_title">Root 悬浮球运行中</string>
     <string name="service_on_desc">切回微信聊天界面，轻点侧边悬浮球即可识图生成 3 条自然回复；长按拖动可贴合左右边缘。</string>
     <string name="service_on_desc_wechat_only">悬浮球在本页和桌面会自动隐藏。请打开微信即可看到侧边悬浮球；若要在其他应用测试，请点下方「所有应用可用」。</string>
@@ -30,7 +30,7 @@
     <string name="root_starting">正在请求 Root 权限…</string>
     <string name="root_waiting_for_grant">请在 Root 管理器中允许侧答，授权后将自动启动</string>
     <string name="service_state_running">Root 截屏 · 使用情况感知前台</string>
-    <string name="service_state_ready">权限已就绪，点下方按钮立即启动</string>
+    <string name="service_state_ready">已停止，重新打开应用会自动启动</string>
     <string name="service_permission_overlay">缺少悬浮窗权限</string>
     <string name="service_permission_usage">缺少使用情况访问权限</string>
     <string name="service_permissions_missing">缺少悬浮窗或使用情况访问权限，悬浮球无法启动</string>
@@ -58,8 +58,8 @@
 
     <!-- Home Guide -->
     <string name="guide_title">三步上手</string>
-    <string name="guide_step_1_title">开启 Root 悬浮球</string>
-    <string name="guide_step_1_desc">一键完成悬浮窗与前台识别授权，并配置支持识图的模型接口。</string>
+    <string name="guide_step_1_title">打开应用即开启悬浮球</string>
+    <string name="guide_step_1_desc">打开侧答会自动开启悬浮球，并完成悬浮窗与前台识别授权。再配置支持识图的模型接口即可。</string>
     <string name="guide_step_2_title">在微信里轻点侧边小球</string>
     <string name="guide_step_2_desc">侧答会先隐藏自身再截屏，压缩为 JPEG 直接发给识图模型。</string>
     <string name="guide_step_3_title">选语气、点一下即复制</string>

@@ -41,11 +41,13 @@ class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val snackbarHostState = SnackbarHostState()
     private var uiState by mutableStateOf(MainUiState())
+    private var overlayStartInFlight = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = AppPreferences(this)
         loadInitialState()
+        maybeAutoStartOverlay()
 
         setContent {
             val systemDark = isSystemInDarkTheme()
@@ -82,7 +84,9 @@ class MainActivity : ComponentActivity() {
                         if (FloatingAssistantService.isRunning) {
                             stopRootOverlay()
                         } else {
-                            startRootOverlay()
+                            stoppedUntilNextOpen = false
+                            autoStartSuppressed = false
+                            startRootOverlay(announceSuccess = true)
                         }
                     },
                     onCopySampleReply = { text ->
@@ -147,6 +151,7 @@ class MainActivity : ComponentActivity() {
         isForeground = true
         refreshRootServiceStatus()
         refreshSavedKeyState()
+        maybeAutoStartOverlay()
     }
 
     override fun onPause() {
@@ -155,6 +160,14 @@ class MainActivity : ComponentActivity() {
             uiState = uiState.copy(keyVisible = false)
         }
         super.onPause()
+    }
+
+    override fun onStop() {
+        if (!uiState.rootStarting && !isChangingConfigurations) {
+            stoppedUntilNextOpen = false
+            autoStartSuppressed = false
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -201,8 +214,21 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun startRootOverlay() {
-        if (uiState.rootStarting) return
+    private fun shouldAutoStartOverlay(): Boolean = OverlayAutoStart.shouldStart(
+        serviceRunning = FloatingAssistantService.isRunning,
+        startInFlight = overlayStartInFlight,
+        stoppedUntilNextOpen = stoppedUntilNextOpen,
+        suppressedAfterFailure = autoStartSuppressed,
+    )
+
+    private fun maybeAutoStartOverlay() {
+        if (!shouldAutoStartOverlay()) return
+        startRootOverlay(announceSuccess = false)
+    }
+
+    private fun startRootOverlay(announceSuccess: Boolean = true) {
+        if (overlayStartInFlight) return
+        overlayStartInFlight = true
         uiState = uiState.copy(rootStarting = true)
 
         val appContext = applicationContext
@@ -213,6 +239,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { RootManager.grantPermissionsViaRoot(appContext) }
             }
             runOnUiThread {
+                overlayStartInFlight = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 uiState = uiState.copy(rootStarting = false)
                 result.fold(
@@ -222,11 +249,14 @@ class MainActivity : ComponentActivity() {
                                 Intent(this, FloatingAssistantService::class.java),
                             )
                             requestNotificationPermissionIfNeeded()
-                            showSnackbar(getString(R.string.toast_overlay_started))
+                            if (announceSuccess) {
+                                showSnackbar(getString(R.string.toast_overlay_started))
+                            }
                             window.decorView.postDelayed({
                                 if (!isFinishing && !isDestroyed) refreshRootServiceStatus()
                             }, 450)
                         } catch (e: Exception) {
+                            autoStartSuppressed = true
                             refreshRootServiceStatus()
                             showSnackbar(
                                 getString(
@@ -237,6 +267,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onFailure = { error ->
+                        autoStartSuppressed = true
                         refreshRootServiceStatus()
                         uiState = uiState.copy(rootErrorMessage = rootSetupErrorMessage(error))
                     },
@@ -246,6 +277,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopRootOverlay() {
+        stoppedUntilNextOpen = true
         try {
             stopService(Intent(this, FloatingAssistantService::class.java))
             showSnackbar(getString(R.string.toast_overlay_stopped))
@@ -489,8 +521,36 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val REQUEST_NOTIFICATIONS = 2001
 
+        /**
+         * Survives rotation, and resets when the process dies. Cleared in [onStop] once the
+         * user leaves, so the next time they open the app the bubble starts again.
+         */
+        @Volatile
+        private var stoppedUntilNextOpen = false
+
+        /** A failed start is not retried until the next time the app is opened. */
+        @Volatile
+        private var autoStartSuppressed = false
+
         @Volatile
         var isForeground: Boolean = false
             private set
     }
+}
+
+/**
+ * Opening the app starts the floating bubble. Stopping it, or a failed start, holds
+ * only until the user leaves and opens the app again. The start button can still retry.
+ */
+internal object OverlayAutoStart {
+    fun shouldStart(
+        serviceRunning: Boolean,
+        startInFlight: Boolean,
+        stoppedUntilNextOpen: Boolean,
+        suppressedAfterFailure: Boolean,
+    ): Boolean =
+        !serviceRunning &&
+            !startInFlight &&
+            !stoppedUntilNextOpen &&
+            !suppressedAfterFailure
 }
