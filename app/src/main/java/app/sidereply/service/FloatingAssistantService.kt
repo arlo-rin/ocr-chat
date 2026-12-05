@@ -438,7 +438,7 @@ class FloatingAssistantService : Service() {
         val orb = FrameLayout(this).apply {
             background = createAssistiveTouchDrawable()
             isClickable = false
-            elevation = dp(8).toFloat()
+            elevation = dp(4).toFloat()
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
                     outline.setOval(0, 0, view.width, view.height)
@@ -476,8 +476,8 @@ class FloatingAssistantService : Service() {
     /** Frosted white disc with a gray ring, matching the iOS AssistiveTouch button. */
     private fun createAssistiveTouchDrawable(): GradientDrawable = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(0xE6FFFFFF.toInt())
-        setStroke(dp(1), 0x668E8E93)
+        setColor(0xF2FFFFFF.toInt())
+        setStroke(dp(1), 0x14000000)
     }
 
     private fun animateBubbleScale(target: Float) {
@@ -1116,8 +1116,8 @@ class FloatingAssistantService : Service() {
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L
-        private const val BUBBLE_WINDOW_DP = 72
-        private const val BUBBLE_VISIBLE_DP = 56
-        private const val BUBBLE_GLYPH_DP = 28
+        private const val BUBBLE_WINDOW_DP = 48
+        private const val BUBBLE_VISIBLE_DP = 34
+        private const val BUBBLE_GLYPH_DP = 26
     }
 }
