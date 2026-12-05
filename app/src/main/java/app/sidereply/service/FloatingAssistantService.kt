@@ -281,22 +281,12 @@ class FloatingAssistantService : Service() {
         val insets = currentSystemBarInsets()
         val gesture = windowManager.currentWindowMetrics.windowInsets
             .getInsets(WindowInsets.Type.systemGestures())
-        val width = maxOf(gesture.left, gesture.right, dp(EDGE_WIDTH_DP))
+        val width = maxOf(gesture.right, dp(EDGE_WIDTH_DP))
             .coerceAtMost(dp(EDGE_WIDTH_MAX_DP))
-        // The system only honors 200dp of back-gesture exclusion per edge.
-        val height = dp(EDGE_HEIGHT_DP).coerceAtMost(dp(EDGE_EXCLUSION_MAX_DP))
-        val minY = insets.top
-        val maxY = (bounds.height() - height - insets.bottom).coerceAtLeast(minY)
-        val preferred = if (prefs.bubbleY >= 0) prefs.bubbleY - height / 2 else (bounds.height() - height) / 2
-        val y = preferred.coerceIn(minY, maxY)
-        addEdgeCatcher(x = 0, y = y, width = width, height = height, fromLeft = true)
-        addEdgeCatcher(
-            x = (bounds.width() - width).coerceAtLeast(0),
-            y = y,
-            width = width,
-            height = height,
-            fromLeft = false,
-        )
+        val height = dp(CORNER_HEIGHT_DP)
+        val x = (bounds.width() - width).coerceAtLeast(0)
+        val y = insets.top
+        addEdgeCatcher(x = x, y = y, width = width, height = height, fromLeft = false)
     }
 
     private fun addEdgeCatcher(x: Int, y: Int, width: Int, height: Int, fromLeft: Boolean) {
@@ -392,6 +382,7 @@ class FloatingAssistantService : Service() {
         try {
             windowManager.addView(view, params)
             Log.i(TAG, "Floating bubble shown")
+            scheduleBubbleAutoHide()
         } catch (e: Exception) {
             Log.w(TAG, "Unable to add floating bubble", e)
             bubbleView = null
@@ -516,6 +507,7 @@ class FloatingAssistantService : Service() {
         val params = bubbleParams ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelBubbleAutoHide()
                 dragStartX = params.x
                 dragStartY = params.y
                 touchStartRawX = event.rawX
@@ -551,6 +543,7 @@ class FloatingAssistantService : Service() {
                 if (bubbleDragged) {
                     prefs.bubbleY = params.y
                     snapBubbleToEdge(view, params)
+                    scheduleBubbleAutoHide()
                 } else {
                     view.performClick()
                 }
@@ -601,7 +594,22 @@ class FloatingAssistantService : Service() {
         }
     }
 
+    private fun scheduleBubbleAutoHide() {
+        mainHandler.removeCallbacks(hideBubbleRunnable)
+        mainHandler.postDelayed(hideBubbleRunnable, BUBBLE_IDLE_HIDE_MS)
+    }
+
+    private fun cancelBubbleAutoHide() {
+        mainHandler.removeCallbacks(hideBubbleRunnable)
+    }
+
+    private val hideBubbleRunnable = Runnable {
+        if (assistantBusy || sheetView != null) return@Runnable
+        hideBubble()
+    }
+
     private fun hideBubble() {
+        cancelBubbleAutoHide()
         val view = bubbleView ?: return
         bubbleView = null
         bubbleOrbView = null
@@ -1082,9 +1090,9 @@ class FloatingAssistantService : Service() {
         private const val NOTIFICATION_ID = 5311
         private const val EDGE_WIDTH_DP = 24
         private const val EDGE_WIDTH_MAX_DP = 48
-        private const val EDGE_HEIGHT_DP = 200
-        private const val EDGE_EXCLUSION_MAX_DP = 200
+        private const val CORNER_HEIGHT_DP = 96
         private const val EDGE_SWIPE_DP = 36
+        private const val BUBBLE_IDLE_HIDE_MS = 3_000L
 
         private const val MIN_CAPTURE_INTERVAL_MS = 1_100L
         private const val CAPTURE_DELAY_MS = 180L

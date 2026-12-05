@@ -19,7 +19,7 @@
     <string name="service_off_title">Root 悬浮球未启动</string>
     <string name="service_off_desc">侧答会一直在后台运行，平时不显示悬浮球，也不查询前台应用。首次启动会通过 Root 开启悬浮窗权限。</string>
     <string name="service_on_title">侧答在后台运行</string>
-    <string name="service_on_desc">平时悬浮球是隐藏的。在屏幕左右边缘的中部沿边缘上下划一下即可唤出，不会和系统返回抢。这段区域向内划也可以。点一下悬浮球即可识图回复。设置页只能从通知栏进入。</string>
+    <string name="service_on_desc">平时悬浮球是隐藏的。只在屏幕右上角让出一小块返回手势：在那里向内划或上下划即可唤出。弹出后 3 秒内没点就会自动隐藏。设置页只能从通知栏进入。</string>
     <string name="scope_chip_wechat">仅在微信显示</string>
     <string name="scope_chip_all_apps">所有应用可用</string>
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
@@ -27,7 +27,7 @@
     <string name="overlay_stop">停止悬浮球</string>
     <string name="root_starting">正在请求 Root 权限…</string>
     <string name="root_waiting_for_grant">请在 Root 管理器中允许侧答，授权后将自动启动</string>
-    <string name="service_state_running">隐藏待命 · 侧滑唤出悬浮球</string>
+    <string name="service_state_running">隐藏待命 · 右上角唤出悬浮球</string>
     <string name="service_state_ready">已停止，重新打开应用会自动启动</string>
     <string name="service_permission_overlay">缺少悬浮窗权限</string>
     <string name="service_permission_usage">缺少使用情况访问权限</string>
@@ -58,8 +58,8 @@
     <string name="guide_title">三步上手</string>
     <string name="guide_step_1_title">让侧答留在后台</string>
     <string name="guide_step_1_desc">它会一直运行，平时不查询、不显示。设置页从通知栏点进来。</string>
-    <string name="guide_step_2_title">沿边缘上下划一下</string>
-    <string name="guide_step_2_desc">在屏幕左右边缘的中部上下划即可唤出悬浮球，不会误触系统返回。这段区域也已让出返回手势，所以向内划同样有效。点一下后先隐藏自身再截屏。</string>
+    <string name="guide_step_2_title">从右上角划一下</string>
+    <string name="guide_step_2_desc">只在屏幕右上角一小块让出返回手势。在那里向内划或沿边缘上下划，悬浮球才会弹出；3 秒内没点就会自动藏回去。点一下后先隐藏自身再截屏。</string>
     <string name="guide_step_3_title">选语气、点一下即复制</string>
     <string name="guide_step_3_desc">三条不同语气可直接复制粘贴，也可指定风格继续换一组。</string>
 
@@ -67,7 +67,7 @@
     <string name="notification_channel_name">侧答悬浮球</string>
     <string name="notification_channel_desc">侧答在后台待命，点按通知进入设置</string>
     <string name="notification_title">侧答正在后台运行</string>
-    <string name="notification_text">沿屏幕中部边缘上下划唤出悬浮球，点此通知进入设置</string>
+    <string name="notification_text">从屏幕右上角划一下唤出悬浮球，点此通知进入设置</string>
     <string name="toast_open_from_notification">侧答已在后台运行。请从通知栏进入设置。</string>
     <string name="toast_overlay_started">Root 悬浮球已启动</string>
     <string name="toast_overlay_stopped">悬浮球已停止</string>
