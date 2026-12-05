@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.sidereply.R
-import app.sidereply.ai.VisionProviderPreset
 import app.sidereply.data.AppPreferences
 import app.sidereply.ui.icons.SideReplyIcons
 
@@ -58,18 +57,14 @@ fun SideReplyApp(
     onSelectTab: (MainTab) -> Unit,
     onToggleService: () -> Unit,
     onCopySampleReply: (String) -> Unit,
-    onEndpointChange: (String) -> Unit,
     onModelChange: (String) -> Unit,
     onApiKeyChange: (String) -> Unit,
-    onApplyPreset: (VisionProviderPreset) -> Unit,
     onToggleKeyVisibility: () -> Unit,
     onRequestClearKey: () -> Unit,
     onConfirmClearKey: () -> Unit,
     onDismissClearKey: () -> Unit,
     onSaveSettings: () -> Unit,
     onTestConnection: () -> Unit,
-    onWechatOnlyChange: (Boolean) -> Unit,
-    onDualAppChange: (Boolean) -> Unit,
     onThemeModeChange: (AppPreferences.ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenRootCommands: () -> Unit,
@@ -111,7 +106,7 @@ fun SideReplyApp(
                             contentColor = colors.onSecondaryContainer,
                         ) {
                             Text(
-                                text = stringResource(R.string.openai_compatible),
+                                text = stringResource(R.string.deepseek_provider),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
@@ -197,7 +192,6 @@ fun SideReplyApp(
                     state = state,
                     contentPadding = innerPadding,
                     onToggleService = onToggleService,
-                    onWechatOnlyChange = onWechatOnlyChange,
                     onOpenModelTab = { onSelectTab(MainTab.MODEL) },
                     onOpenRootCommands = onOpenRootCommands,
                     onCopySampleReply = onCopySampleReply,
@@ -205,10 +199,8 @@ fun SideReplyApp(
                 MainTab.MODEL -> ModelTab(
                     state = state,
                     contentPadding = innerPadding,
-                    onEndpointChange = onEndpointChange,
                     onModelChange = onModelChange,
                     onApiKeyChange = onApiKeyChange,
-                    onApplyPreset = onApplyPreset,
                     onToggleKeyVisibility = onToggleKeyVisibility,
                     onRequestClearKey = onRequestClearKey,
                     onSave = onSaveSettings,
@@ -217,8 +209,6 @@ fun SideReplyApp(
                 MainTab.SETTINGS -> SettingsTab(
                     state = state,
                     contentPadding = innerPadding,
-                    onWechatOnlyChange = onWechatOnlyChange,
-                    onDualAppChange = onDualAppChange,
                     onThemeModeChange = onThemeModeChange,
                     onDynamicColorChange = onDynamicColorChange,
                     onOpenRootCommands = onOpenRootCommands,
@@ -356,7 +346,7 @@ private fun RootCommandsSheetBody(onDismiss: () -> Unit) {
     val commands = listOf(
         Triple(
             stringResource(R.string.root_cmd_1_title),
-            "appops set app.sidereply SYSTEM_ALERT_WINDOW allow\nappops set app.sidereply GET_USAGE_STATS allow",
+            "appops set app.sidereply SYSTEM_ALERT_WINDOW allow",
             stringResource(R.string.root_cmd_1_desc),
         ),
         Triple(

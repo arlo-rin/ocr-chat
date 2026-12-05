@@ -1,8 +1,6 @@
 package app.sidereply.ui.main
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,18 +25,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -77,7 +71,6 @@ fun HomeTab(
     state: MainUiState,
     contentPadding: PaddingValues,
     onToggleService: () -> Unit,
-    onWechatOnlyChange: (Boolean) -> Unit,
     onOpenModelTab: () -> Unit,
     onOpenRootCommands: () -> Unit,
     onCopySampleReply: (String) -> Unit,
@@ -96,7 +89,6 @@ fun HomeTab(
             ServiceHeroCard(
                 state = state,
                 onToggleService = onToggleService,
-                onWechatOnlyChange = onWechatOnlyChange,
             )
         }
 
@@ -124,251 +116,48 @@ fun HomeTab(
 private fun ServiceHeroCard(
     state: MainUiState,
     onToggleService: () -> Unit,
-    onWechatOnlyChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.tertiaryContainer
-            state.serviceRunning -> colors.primaryContainer
-            else -> colors.surfaceContainerHigh
-        },
-        animationSpec = tween(260),
-        label = "heroContainer",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.onTertiaryContainer
-            state.serviceRunning -> colors.onPrimaryContainer
-            else -> colors.onSurface
-        },
-        animationSpec = tween(260),
-        label = "heroContent",
-    )
-    val badgeBg by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.tertiary
-            state.serviceRunning -> colors.primary
-            else -> colors.surfaceContainerLowest
-        },
-        animationSpec = tween(260),
-        label = "heroBadgeBg",
-    )
-    val badgeFg by animateColorAsState(
-        targetValue = when {
-            state.rootStarting -> colors.onTertiary
-            state.serviceRunning -> colors.onPrimary
-            else -> colors.primary
-        },
-        animationSpec = tween(260),
-        label = "heroBadgeFg",
-    )
-
-    val title = when {
+    val status = when {
         state.rootStarting -> stringResource(R.string.root_starting)
-        state.serviceRunning -> stringResource(R.string.service_on_title)
-        else -> stringResource(R.string.service_off_title)
-    }
-    val subtitle = when {
-        state.rootStarting -> stringResource(R.string.root_waiting_for_grant)
-        state.serviceRunning -> stringResource(R.string.service_state_running)
-        !state.overlayGranted && !state.usageGranted -> stringResource(R.string.service_state_needs_root)
+        state.serviceRunning -> stringResource(R.string.overlay_switch_on)
         !state.overlayGranted -> stringResource(R.string.service_permission_overlay)
-        !state.usageGranted -> stringResource(R.string.service_permission_usage)
-        else -> stringResource(R.string.service_state_ready)
-    }
-    val description = when {
-        state.serviceRunning && state.wechatOnly -> stringResource(R.string.service_on_desc_wechat_only)
-        state.serviceRunning -> stringResource(R.string.service_on_desc_all_apps)
-        else -> stringResource(R.string.service_off_desc)
+        else -> stringResource(R.string.overlay_switch_off)
     }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = containerColor,
-        contentColor = contentColor,
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
     ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(52.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = badgeBg,
-                    contentColor = badgeFg,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (state.serviceRunning) SideReplyIcons.Sparkle else SideReplyIcons.Power,
-                            contentDescription = null,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = contentColor,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = contentColor.copy(alpha = 0.78f),
-                    )
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.overlay_switch_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
             }
-
-            Spacer(Modifier.height(14.dp))
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor.copy(alpha = 0.86f),
-            )
-
-            AnimatedVisibility(visible = state.serviceRunning) {
-                Row(
-                    modifier = Modifier.padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val chipColors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = colors.primary,
-                        selectedLabelColor = colors.onPrimary,
-                        selectedLeadingIconColor = colors.onPrimary,
-                        containerColor = colors.surfaceContainerLowest.copy(alpha = 0.72f),
-                        labelColor = colors.onSurface,
-                    )
-                    FilterChip(
-                        selected = state.wechatOnly,
-                        onClick = { onWechatOnlyChange(true) },
-                        colors = chipColors,
-                        border = null,
-                        label = {
-                            Text(
-                                text = stringResource(R.string.scope_chip_wechat),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        },
-                        leadingIcon = if (state.wechatOnly) {
-                            {
-                                Icon(
-                                    imageVector = SideReplyIcons.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                    FilterChip(
-                        selected = !state.wechatOnly,
-                        onClick = { onWechatOnlyChange(false) },
-                        colors = chipColors,
-                        border = null,
-                        label = {
-                            Text(
-                                text = stringResource(R.string.scope_chip_all_apps),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        },
-                        leadingIcon = if (!state.wechatOnly) {
-                            {
-                                Icon(
-                                    imageVector = SideReplyIcons.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
-
-            AnimatedVisibility(visible = state.rootStarting) {
-                Column {
-                    Spacer(Modifier.height(14.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = colors.tertiary,
-                        trackColor = colors.onTertiaryContainer.copy(alpha = 0.14f),
-                        strokeCap = StrokeCap.Round,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            if (state.serviceRunning) {
-                FilledTonalButton(
-                    onClick = onToggleService,
-                    enabled = !state.rootStarting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.surfaceContainerLowest.copy(alpha = 0.92f),
-                        contentColor = colors.onSurface,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = SideReplyIcons.StopCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.overlay_stop),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+            if (state.rootStarting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.4.dp,
+                )
             } else {
-                Button(
-                    onClick = onToggleService,
-                    enabled = !state.rootStarting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = CircleShape,
-                ) {
-                    if (state.rootStarting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.2.dp,
-                            color = colors.onSurface.copy(alpha = 0.5f),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.root_starting),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = SideReplyIcons.Power,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.overlay_start),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
+                Switch(
+                    checked = state.serviceRunning,
+                    onCheckedChange = { onToggleService() },
+                )
             }
         }
     }
@@ -432,10 +221,6 @@ private fun StatusBentoRow(
                     PermissionDotRow(
                         label = stringResource(R.string.bento_perm_overlay),
                         granted = state.overlayGranted,
-                    )
-                    PermissionDotRow(
-                        label = stringResource(R.string.bento_perm_usage),
-                        granted = state.usageGranted,
                     )
                 }
 

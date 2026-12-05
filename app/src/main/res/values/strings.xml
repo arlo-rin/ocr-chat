@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">侧答</string>
-    <string name="openai_compatible">OpenAI 兼容</string>
+    <string name="deepseek_provider">DeepSeek</string>
 
     <!-- Navigation -->
     <string name="nav_home">概览</string>
@@ -17,23 +17,24 @@
 
     <!-- Home Hero & Service Control -->
     <string name="service_off_title">Root 悬浮球未启动</string>
-    <string name="service_off_desc">启动后将在微信聊天侧边出现悬浮球。首次启动会通过 Root 自动配置悬浮窗与使用情况权限，全程不使用无障碍服务。</string>
-    <string name="service_on_title">Root 悬浮球运行中</string>
-    <string name="service_on_desc">切回微信聊天界面，轻点侧边悬浮球即可识图生成 3 条自然回复；长按拖动可贴合左右边缘。</string>
-    <string name="service_on_desc_wechat_only">悬浮球在本页和桌面会自动隐藏。请打开微信即可看到侧边悬浮球；若要在其他应用测试，请点下方「所有应用可用」。</string>
-    <string name="service_on_desc_all_apps">悬浮球已允许在微信及其他应用显示（本页和桌面除外），切至任意其他应用即可看到侧边悬浮球。</string>
+    <string name="service_off_desc">侧答会一直在后台运行，平时不显示悬浮球，也不查询前台应用。首次启动会通过 Root 开启悬浮窗权限。</string>
+    <string name="service_on_title">侧答在后台运行</string>
+    <string name="service_on_desc">平时悬浮球是隐藏的。只在右上角让出一小块返回手势：在那里向内划或上下划即可唤出。弹出后 2 秒内没有操作就会自动隐藏。通知栏里可以直接开关悬浮窗。</string>
     <string name="scope_chip_wechat">仅在微信显示</string>
     <string name="scope_chip_all_apps">所有应用可用</string>
     <string name="service_restricted_hint">需要 Magisk / KernelSU 等 Root 管理器。侧答仅执行下列 3 类固定命令，不申请无障碍权限，也不读取应用控件树。</string>
     <string name="overlay_start">启动悬浮球</string>
     <string name="overlay_stop">停止悬浮球</string>
+    <string name="overlay_switch_title">悬浮窗</string>
+    <string name="overlay_switch_on">运行中</string>
+    <string name="overlay_switch_off">已关闭</string>
     <string name="root_starting">正在请求 Root 权限…</string>
     <string name="root_waiting_for_grant">请在 Root 管理器中允许侧答，授权后将自动启动</string>
-    <string name="service_state_running">Root 截屏 · 使用情况感知前台</string>
-    <string name="service_state_ready">权限已就绪，点下方按钮立即启动</string>
+    <string name="service_state_running">隐藏待命 · 右上角唤出悬浮球</string>
+    <string name="service_state_ready">已停止，重新打开应用会自动启动</string>
     <string name="service_permission_overlay">缺少悬浮窗权限</string>
     <string name="service_permission_usage">缺少使用情况访问权限</string>
-    <string name="service_permissions_missing">缺少悬浮窗或使用情况访问权限，悬浮球无法启动</string>
+    <string name="service_permissions_missing">缺少悬浮窗权限，侧答无法在后台待命</string>
     <string name="service_state_needs_root">首次启动将通过 Root 自动授予权限</string>
 
     <!-- Home Bento Cards -->
@@ -58,18 +59,22 @@
 
     <!-- Home Guide -->
     <string name="guide_title">三步上手</string>
-    <string name="guide_step_1_title">开启 Root 悬浮球</string>
-    <string name="guide_step_1_desc">一键完成悬浮窗与前台识别授权，并配置支持识图的模型接口。</string>
-    <string name="guide_step_2_title">在微信里轻点侧边小球</string>
-    <string name="guide_step_2_desc">侧答会先隐藏自身再截屏，压缩为 JPEG 直接发给识图模型。</string>
+    <string name="guide_step_1_title">让侧答留在后台</string>
+    <string name="guide_step_1_desc">它会一直运行，平时不查询、不显示。设置页从通知栏点进来。</string>
+    <string name="guide_step_2_title">从右上角划一下</string>
+    <string name="guide_step_2_desc">只在屏幕右上角一小块让出返回手势。在那里向内划或沿边缘上下划，悬浮球才会弹出；2 秒内没有操作就会自动藏回去。点一下后先隐藏自身再截屏。</string>
     <string name="guide_step_3_title">选语气、点一下即复制</string>
     <string name="guide_step_3_desc">三条不同语气可直接复制粘贴，也可指定风格继续换一组。</string>
 
     <!-- Notification & Root Errors -->
     <string name="notification_channel_name">侧答悬浮球</string>
-    <string name="notification_channel_desc">保持微信侧边的 AI 回复小助手运行</string>
-    <string name="notification_title">侧答正在运行</string>
-    <string name="notification_text">打开微信聊天，侧边会出现 AI 悬浮球</string>
+    <string name="notification_channel_desc">侧答在后台待命，点按通知进入设置</string>
+    <string name="notification_title">侧答正在后台运行</string>
+    <string name="notification_text">悬浮窗已开启</string>
+    <string name="notification_text_off">悬浮窗未开启</string>
+    <string name="notification_overlay_on">开启</string>
+    <string name="notification_overlay_off">关闭</string>
+    <string name="toast_open_from_notification">侧答已在后台运行。请从通知栏进入设置。</string>
     <string name="toast_overlay_started">Root 悬浮球已启动</string>
     <string name="toast_overlay_stopped">悬浮球已停止</string>
     <string name="root_error_su_missing">没有找到 su。请确认手机已正确 Root，并授予侧答超级用户权限。</string>
@@ -82,20 +87,16 @@
     <string name="root_error_title">Root 配置失败</string>
 
     <!-- Model Tab -->
-    <string name="model_presets_title">快速填入识图服务预设</string>
-    <string name="preset_applied">已填入 %1$s 预设，请补充 API Key 后保存</string>
-    <string name="ai_section_desc_m3">兼容任意 OpenAI Chat Completions 识图接口。可填 Base URL，保存时会自动补全完整路径。</string>
-    <string name="label_endpoint">接口地址 / Base URL</string>
-    <string name="hint_endpoint_m3">https://api.openai.com/v1/chat/completions</string>
-    <string name="endpoint_supporting_hint">仅允许 HTTPS（10.0.2.2 / localhost / 127.0.0.1 除外）</string>
+    <string name="ai_section_desc_m3">侧答只连接 DeepSeek 官方接口。填写 API Key 后保存，即可用默认模型识图生成回复。</string>
+    <string name="label_endpoint">DeepSeek 接口</string>
     <string name="label_model">识图模型名称</string>
-    <string name="hint_model_m3">如 gpt-4o-mini / qwen-vl-plus</string>
-    <string name="model_supporting_hint">必须选择支持 image_url 图片输入的视觉模型</string>
+    <string name="hint_model_m3">deepseek-flash</string>
+    <string name="model_supporting_hint">默认 deepseek-flash，也可改成其他 DeepSeek 模型名</string>
     <string name="label_api_key">API Key</string>
     <string name="hint_api_key">sk-…（仅加密保存在本机）</string>
     <string name="api_key_saved_placeholder">已加密保存 · 点右侧眼睛查看，或输入新密钥</string>
-    <string name="api_key_saved_hint">已通过 Android Keystore AES-GCM 加密保存（尾号 %1$s）</string>
-    <string name="api_key_empty_hint">建议填写；自建无鉴权本地服务可以留空</string>
+    <string name="api_key_saved_hint">已加密保存在本机（尾号 %1$s）</string>
+    <string name="api_key_empty_hint">填写 DeepSeek API Key，仅加密保存在本机</string>
     <string name="key_saved_toast">API Key 已加密保存</string>
     <string name="key_nothing_to_show">还没有保存的 API Key</string>
     <string name="show_key">显示</string>
@@ -109,8 +110,6 @@
     <string name="test_success_empty">连接成功，服务已返回有效响应。</string>
     <string name="saved">配置已保存</string>
     <string name="saved_without_key">配置已保存。补充 API Key 后即可开始生成回复。</string>
-    <string name="endpoint_required">请填写接口地址</string>
-    <string name="endpoint_invalid">接口地址需要以 https:// 开头（本地调试地址除外）</string>
     <string name="model_required">请填写模型名称</string>
     <string name="key_cleared">已清除保存的 API Key</string>
     <string name="clear_key_title">清除 API Key？</string>
@@ -120,7 +119,7 @@
     <string name="key_save_failed">API Key 保存失败，请重试</string>
     <string name="settings_open_failed">无法打开侧答设置页</string>
     <string name="vision_tip_title">关于识图能力提示</string>
-    <string name="vision_tip_body">「测试连接」只发送简短纯文本验证地址与密钥；实际在微信中点小球时会上传压缩后的 JPEG 截图，请确保所选模型支持视觉输入。</string>
+    <string name="vision_tip_body">「测试连接」只发送简短纯文本验证密钥。在微信里点小球时会把压缩后的 JPEG 截图发给 DeepSeek，请确保模型支持视觉输入。</string>
 
     <!-- Settings Tab -->
     <string name="settings_section_scope">悬浮球显示范围</string>
@@ -139,14 +138,14 @@
     <string name="root_commands_title">Root 执行命令清单</string>
     <string name="root_commands_subtitle">仅执行 3 类固定命令 · 不使用无障碍服务</string>
     <string name="root_cmd_1_title">1. 首次一次性权限授权</string>
-    <string name="root_cmd_1_desc">开启悬浮窗与使用情况访问权限，并用 id 校验是否成功获得 uid=0。</string>
+    <string name="root_cmd_1_desc">开启悬浮窗权限，并用 id 校验是否成功获得 uid=0。</string>
     <string name="root_cmd_2_title">2. 点击小球时内存截屏</string>
     <string name="root_cmd_2_desc">PNG 通过标准输出直接读入内存并压缩为 JPEG，不写入磁盘或相册。</string>
     <string name="root_cmd_3_title">3. 双开焦点窗口探测（仅多用户设备）</string>
     <string name="root_cmd_3_desc">识别应用双开空间中的微信窗口；无双开或关闭开关时完全跳过。</string>
     <string name="got_it">我知道了</string>
     <string name="privacy_title">隐私与数据流向</string>
-    <string name="privacy_body">截图仅在内存压缩后发往你自配的 AI 服务，不落盘、不入相册、不做本地 OCR；API Key 经 Android Keystore AES-GCM 加密保存且禁用云备份。请勿在高度敏感对话中使用，发送前请自行核对内容。</string>
+    <string name="privacy_body">截图仅在内存压缩后发往 DeepSeek，不落盘、不入相册、不做本地 OCR；API Key 加密保存在本机且禁用云备份。请勿在高度敏感对话中使用，发送前请自行核对内容。</string>
     <string name="footer_version">侧答 v%1$s · Material Design 3</string>
 
     <!-- Reply Overlay Sheet -->
@@ -190,7 +189,7 @@
     <string name="ai_error_server">AI 服务暂时不可用，请稍后再试</string>
     <string name="ai_error_empty">AI 没有返回可用的回复，请重试</string>
     <string name="ai_error_generic">请求失败，请稍后再试</string>
-    <string name="ai_error_invalid_request">请求被 AI 服务拒绝：请确认这是支持图片输入的模型（OpenAI 兼容的 image_url 格式），并检查接口地址和模型名称</string>
+    <string name="ai_error_invalid_request">请求被 DeepSeek 拒绝：请确认模型支持图片输入，并检查 API Key 与模型名称</string>
     <string name="ai_error_detail">服务提示：%1$s</string>
     <string name="ai_error_network">无法连接 AI 服务，请检查网络和接口地址</string>
     <string name="ai_error_cleartext">为保护隐私，只支持 HTTPS 接口（本地调试地址除外）</string>

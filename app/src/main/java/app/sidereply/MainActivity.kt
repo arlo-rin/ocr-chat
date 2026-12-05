@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -23,8 +24,6 @@ import androidx.lifecycle.lifecycleScope
 import app.sidereply.ai.AiClient
 import app.sidereply.ai.AiConfig
 import app.sidereply.ai.AiErrorMessages
-import app.sidereply.ai.EndpointNormalizer
-import app.sidereply.ai.VisionProviderPreset
 import app.sidereply.data.AppPreferences
 import app.sidereply.root.RootManager
 import app.sidereply.service.FloatingAssistantService
@@ -34,6 +33,7 @@ import app.sidereply.ui.main.SideReplyApp
 import app.sidereply.ui.theme.SideReplyTheme
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
 
@@ -41,11 +41,20 @@ class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val snackbarHostState = SnackbarHostState()
     private var uiState by mutableStateOf(MainUiState())
+    private var overlayStartInFlight = false
+    private var settingsSession = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val openUi = intent?.getBooleanExtra(EXTRA_OPEN_UI, false) == true
+        if (!openUi && hasNotificationPermission()) {
+            launchHiddenServiceAndFinish()
+            return
+        }
+        settingsSession = true
         prefs = AppPreferences(this)
         loadInitialState()
+        maybeAutoStartOverlay()
 
         setContent {
             val systemDark = isSystemInDarkTheme()
@@ -76,13 +85,18 @@ class MainActivity : ComponentActivity() {
                     state = uiState,
                     snackbarHostState = host,
                     onSelectTab = { tab ->
+                        if (uiState.selectedTab == MainTab.MODEL && tab != MainTab.MODEL) {
+                            persistTypedApiKey()
+                        }
                         uiState = uiState.copy(selectedTab = tab)
                     },
                     onToggleService = {
                         if (FloatingAssistantService.isRunning) {
                             stopRootOverlay()
                         } else {
-                            startRootOverlay()
+                            stoppedUntilNextOpen = false
+                            autoStartSuppressed = false
+                            startRootOverlay(announceSuccess = true)
                         }
                     },
                     onCopySampleReply = { text ->
@@ -90,16 +104,12 @@ class MainActivity : ComponentActivity() {
                         clipboard.setPrimaryClip(ClipData.newPlainText("侧答示例回复", text))
                         showSnackbar(getString(R.string.home_preview_copied))
                     },
-                    onEndpointChange = { value ->
-                        uiState = uiState.copy(endpoint = value, endpointError = null)
-                    },
                     onModelChange = { value ->
                         uiState = uiState.copy(model = value, modelError = null)
                     },
                     onApiKeyChange = { value ->
                         uiState = uiState.copy(apiKeyInput = value)
                     },
-                    onApplyPreset = { preset -> applyPreset(preset) },
                     onToggleKeyVisibility = { toggleKeyVisibility() },
                     onRequestClearKey = {
                         uiState = uiState.copy(showClearKeyDialog = true)
@@ -110,14 +120,6 @@ class MainActivity : ComponentActivity() {
                     },
                     onSaveSettings = { saveSettings() },
                     onTestConnection = { testConnection() },
-                    onWechatOnlyChange = { checked ->
-                        prefs.showInAllApps = !checked
-                        uiState = uiState.copy(wechatOnly = checked)
-                    },
-                    onDualAppChange = { checked ->
-                        prefs.dualAppSupport = checked
-                        uiState = uiState.copy(dualAppSupport = checked)
-                    },
                     onThemeModeChange = { mode ->
                         prefs.themeMode = mode
                         uiState = uiState.copy(themeMode = mode)
@@ -144,26 +146,81 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!settingsSession) return
         isForeground = true
         refreshRootServiceStatus()
         refreshSavedKeyState()
+        maybeAutoStartOverlay()
+        notifyAssistantVisibility(visible = true)
     }
 
     override fun onPause() {
+        if (!settingsSession) {
+            super.onPause()
+            return
+        }
         isForeground = false
+        persistTypedApiKey()
+        notifyAssistantVisibility(visible = false)
         if (uiState.keyVisible) {
             uiState = uiState.copy(keyVisible = false)
         }
         super.onPause()
     }
 
+    override fun onStop() {
+        if (settingsSession && !uiState.rootStarting && !isChangingConfigurations) {
+            stoppedUntilNextOpen = false
+            autoStartSuppressed = false
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
         isForeground = false
-        worker.shutdownNow()
+        if (settingsSession) worker.shutdownNow()
         super.onDestroy()
     }
 
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Icon taps keep the assistant in the background. Settings open from the notification. */
+    private fun launchHiddenServiceAndFinish() {
+        val appContext = applicationContext
+        thread(name = "sidereply-start") {
+            runCatching {
+                if (!RootManager.isReady(appContext)) {
+                    RootManager.grantPermissionsViaRoot(appContext)
+                }
+                if (RootManager.canDrawOverlays(appContext)) {
+                    appContext.startForegroundService(
+                        Intent(appContext, FloatingAssistantService::class.java),
+                    )
+                }
+            }
+        }
+        Toast.makeText(this, getString(R.string.toast_open_from_notification), Toast.LENGTH_LONG).show()
+        finish()
+    }
+
+    private fun notifyAssistantVisibility(visible: Boolean) {
+        val action = if (visible) {
+            FloatingAssistantService.ACTION_UI_VISIBLE
+        } else {
+            FloatingAssistantService.ACTION_UI_HIDDEN
+        }
+        runCatching {
+            startService(
+                Intent(this, FloatingAssistantService::class.java).setAction(action),
+            )
+        }
+    }
+
     private fun loadInitialState() {
+        prefs.migrateToDeepSeek()
         val storedKey = readSavedKey()
         val hasKey = storedKey.isNotBlank()
         uiState = MainUiState(
@@ -201,8 +258,36 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun startRootOverlay() {
-        if (uiState.rootStarting) return
+    /** Keeps a typed key if the activity is left before the save button is pressed. */
+    private fun persistTypedApiKey() {
+        val typed = uiState.apiKeyInput.trim()
+        if (typed.isEmpty() || typed == readSavedKey()) return
+        try {
+            prefs.saveApiKey(typed)
+            uiState = uiState.copy(
+                hasSavedKey = true,
+                savedKeyTail = keyTail(typed),
+            )
+        } catch (_: Exception) {
+            // The explicit save button still reports this failure.
+        }
+    }
+
+    private fun shouldAutoStartOverlay(): Boolean = OverlayAutoStart.shouldStart(
+        serviceRunning = FloatingAssistantService.isRunning,
+        startInFlight = overlayStartInFlight,
+        stoppedUntilNextOpen = stoppedUntilNextOpen,
+        suppressedAfterFailure = autoStartSuppressed,
+    )
+
+    private fun maybeAutoStartOverlay() {
+        if (!shouldAutoStartOverlay()) return
+        startRootOverlay(announceSuccess = false)
+    }
+
+    private fun startRootOverlay(announceSuccess: Boolean = true) {
+        if (overlayStartInFlight) return
+        overlayStartInFlight = true
         uiState = uiState.copy(rootStarting = true)
 
         val appContext = applicationContext
@@ -213,6 +298,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { RootManager.grantPermissionsViaRoot(appContext) }
             }
             runOnUiThread {
+                overlayStartInFlight = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 uiState = uiState.copy(rootStarting = false)
                 result.fold(
@@ -222,11 +308,14 @@ class MainActivity : ComponentActivity() {
                                 Intent(this, FloatingAssistantService::class.java),
                             )
                             requestNotificationPermissionIfNeeded()
-                            showSnackbar(getString(R.string.toast_overlay_started))
+                            if (announceSuccess) {
+                                showSnackbar(getString(R.string.toast_overlay_started))
+                            }
                             window.decorView.postDelayed({
                                 if (!isFinishing && !isDestroyed) refreshRootServiceStatus()
                             }, 450)
                         } catch (e: Exception) {
+                            autoStartSuppressed = true
                             refreshRootServiceStatus()
                             showSnackbar(
                                 getString(
@@ -237,6 +326,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onFailure = { error ->
+                        autoStartSuppressed = true
                         refreshRootServiceStatus()
                         uiState = uiState.copy(rootErrorMessage = rootSetupErrorMessage(error))
                     },
@@ -246,6 +336,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun stopRootOverlay() {
+        stoppedUntilNextOpen = true
         try {
             stopService(Intent(this, FloatingAssistantService::class.java))
             showSnackbar(getString(R.string.toast_overlay_stopped))
@@ -295,17 +386,6 @@ class MainActivity : ComponentActivity() {
             RootManager.SetupError.USAGE_NOT_GRANTED -> getString(R.string.root_error_usage)
             RootManager.SetupError.COMMAND_FAILED, null -> getString(R.string.root_error_command)
         }
-    }
-
-    private fun applyPreset(preset: VisionProviderPreset) {
-        uiState = uiState.copy(
-            endpoint = preset.endpoint,
-            model = preset.model,
-            endpointError = null,
-            modelError = null,
-            inlineMessage = getString(R.string.preset_applied, preset.label),
-            inlineMessageIsError = false,
-        )
     }
 
     private fun toggleKeyVisibility() {
@@ -364,7 +444,7 @@ class MainActivity : ComponentActivity() {
 
         val storedKey = readSavedKey()
         val hasKey = storedKey.isNotBlank()
-        val message = if (hasKey || EndpointNormalizer.isLocal(form.first)) {
+        val message = if (hasKey) {
             getString(R.string.saved)
         } else {
             getString(R.string.saved_without_key)
@@ -431,32 +511,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun validateForm(): Pair<String, String>? {
-        val rawEndpoint = uiState.endpoint.trim()
+        val endpoint = AppPreferences.DEFAULT_ENDPOINT
         val model = uiState.model.trim()
-
-        if (rawEndpoint.isEmpty()) {
-            val msg = getString(R.string.endpoint_required)
-            uiState = uiState.copy(endpointError = msg, inlineMessage = msg, inlineMessageIsError = true)
-            return null
-        }
-
-        val endpoint = try {
-            EndpointNormalizer.normalize(rawEndpoint)
-        } catch (e: EndpointNormalizer.InvalidEndpointException) {
-            val message = when (e.error) {
-                EndpointNormalizer.Error.CLEARTEXT_NOT_ALLOWED ->
-                    getString(R.string.ai_error_cleartext)
-                else -> getString(R.string.endpoint_invalid)
-            }
-            uiState = uiState.copy(endpointError = message, inlineMessage = message, inlineMessageIsError = true)
-            return null
-        }
 
         if (model.isEmpty()) {
             val msg = getString(R.string.model_required)
             uiState = uiState.copy(
                 endpoint = endpoint,
-                endpointError = null,
                 modelError = msg,
                 inlineMessage = msg,
                 inlineMessageIsError = true,
@@ -487,10 +548,39 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_UI = "open_ui"
         private const val REQUEST_NOTIFICATIONS = 2001
+
+        /**
+         * Survives rotation, and resets when the process dies. Cleared in [onStop] once the
+         * user leaves, so the next time they open the app the bubble starts again.
+         */
+        @Volatile
+        private var stoppedUntilNextOpen = false
+
+        /** A failed start is not retried until the next time the app is opened. */
+        @Volatile
+        private var autoStartSuppressed = false
 
         @Volatile
         var isForeground: Boolean = false
             private set
     }
+}
+
+/**
+ * Opening the app starts the floating bubble. Stopping it, or a failed start, holds
+ * only until the user leaves and opens the app again. The start button can still retry.
+ */
+internal object OverlayAutoStart {
+    fun shouldStart(
+        serviceRunning: Boolean,
+        startInFlight: Boolean,
+        stoppedUntilNextOpen: Boolean,
+        suppressedAfterFailure: Boolean,
+    ): Boolean =
+        !serviceRunning &&
+            !startInFlight &&
+            !stoppedUntilNextOpen &&
+            !suppressedAfterFailure
 }
